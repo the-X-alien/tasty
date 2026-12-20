@@ -1,0 +1,4 @@
+node_modules/
+shots/
+tasty-log.json
+.DS_Store

@@ -1,0 +1,11 @@
+{
+  "name": "tasty",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Tasty design skill - deal creative worlds, gate the result",
+  "license": "MIT",
+  "dependencies": {
+    "puppeteer": "^24.0.0"
+  }
+}
