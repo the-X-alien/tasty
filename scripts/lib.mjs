@@ -58,19 +58,34 @@ export async function launchBrowser() {
 }
 
 // Scroll the whole page so scroll-reveal observers fire, then return to the top.
+// Step by step from the outside, so a page that reloads or navigates mid-scroll
+// (a redirect, a service worker, a client router) does not break the capture:
+// the next step waits for the new document and carries on.
 export async function scrollThrough(page) {
-  await page.evaluate(async () => {
-    await new Promise(resolve => {
-      let y = 0;
-      const step = () => {
-        y += Math.round(window.innerHeight * 0.8);
-        window.scrollTo(0, y);
-        if (y < document.documentElement.scrollHeight + window.innerHeight) setTimeout(step, 70);
-        else { window.scrollTo(0, 0); setTimeout(resolve, 900); }
-      };
-      step();
-    });
-  });
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const race = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
+  let y = 0, h = 0, stuck = 0;
+  for (let i = 0; i < 200; i++) {
+    try {
+      const m = await race(page.evaluate(() => ({ h: Math.max(document.scrollingElement ? document.scrollingElement.scrollHeight : 0, document.body ? document.body.scrollHeight : 0), vh: innerHeight })), 4000);
+      h = Math.min(m.h || 0, 80000);
+      y += Math.round((m.vh || 900) * 0.8);
+      await race(page.evaluate(v => window.scrollTo(0, v), y), 4000);
+      stuck = 0;
+    } catch {
+      // the frame detached under us (reload or navigation) or the page stopped answering:
+      // wait for it to land, then carry on; give up after a few silent tries
+      if (++stuck > 5) break;
+      await sleep(700);
+      continue;
+    }
+    await sleep(70);
+    if (y >= h + 900) break;
+  }
+  // park back at the top; after a reload the new document may need a moment
+  try { await race(page.evaluate(() => window.scrollTo(0, 0)), 2500); } catch {}
+  await sleep(900);
+  try { await race(page.evaluate(() => window.scrollTo(0, 0)), 2500); } catch {}
 }
 
 // Some award sites refuse to render for a software WebGL renderer. Report a normal
