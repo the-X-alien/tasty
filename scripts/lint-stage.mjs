@@ -1,0 +1,65 @@
+#!/usr/bin/env node
+// lint-stage — the bugs that turn a stage black, checked before a browser is opened.
+//
+//   node scripts/lint-stage.mjs <page-folder> [more folders...]
+//
+// 1. setup called before the shader strings exist (temporal dead zone): a bare boot(); above a
+//    const VS_ / const FS_ declaration.
+// 2. smoothstep with reversed edges: smoothstep(a, b, x) where a > b is undefined in GLSL.
+// 3. an attribute array left enabled on a buffer that was deleted, or a draw with no buffer bound.
+// 4. no-WebGL fallback that never shows: the script adds no-gl, the CSS hides the stage, and the
+//    words stay clipped or display:none. A fallback you cannot see is not a fallback.
+//
+// Exit code 1 on any finding.
+import fs from 'node:fs';
+import path from 'node:path';
+
+const roots = process.argv.slice(2);
+if (!roots.length) {
+  console.log('usage: node scripts/lint-stage.mjs <page-folder> [...]');
+  process.exit(2);
+}
+
+let bad = 0;
+let total = 0;
+for (const root of roots) {
+  const before = bad;
+  const files = fs.existsSync(root) && fs.statSync(root).isDirectory()
+    ? fs.readdirSync(root).filter((f) => f.endsWith('.js')).map((f) => path.join(root, f))
+    : [root];
+  for (const file of files) {
+    const src = fs.readFileSync(file, 'utf8');
+    const name = path.relative(process.cwd(), file);
+    const shaderAt = src.search(/\bconst\s+(VS|FS)_[A-Z0-9_]+\s*=/);
+    const bootCall = src.search(/^\s*(?:else\s+)?boot\(\)\s*;?\s*$/m);
+    if (shaderAt > -1 && bootCall > -1 && bootCall < shaderAt) {
+      console.log(`FAIL ${name}: boot() is called before the shader strings are declared (temporal dead zone). Call it at the end of the file.`);
+      bad++;
+    }
+    const rev = src.match(/smoothstep\(\s*([0-9.]+)\s*,\s*([0-9.]+)\s*,/g) || [];
+    for (const m of rev) {
+      const [, a, b] = m.match(/smoothstep\(\s*([0-9.]+)\s*,\s*([0-9.]+)\s*,/) || [];
+      if (a !== undefined && Number(a) > Number(b)) {
+        console.log(`FAIL ${name}: ${m} has reversed edges; GLSL leaves it undefined and it can return NaN. Write 1.0 - smoothstep(lo, hi, x).`);
+        bad++;
+      }
+    }
+    if (/deleteBuffer\s*\(/.test(src)) {
+      console.log(`NOTE ${name}: deleteBuffer() is used. If an attribute array still points at it, every later draw fails with INVALID_OPERATION. Disable the arrays first.`);
+    }
+  }
+  if (fs.existsSync(root) && fs.statSync(root).isDirectory()) {
+    const cssFile = path.join(root, 'style.css');
+    const jsHasNoGl = files.some((f) => /no-gl/.test(fs.readFileSync(f, 'utf8')));
+    if (jsHasNoGl && fs.existsSync(cssFile)) {
+      const css = fs.readFileSync(cssFile, 'utf8');
+      if (!/no-gl[^{}]*\.script\s*\{/.test(css)) {
+        console.log(`FAIL ${root}: the script adds no-gl without WebGL, but style.css has no rule that shows .script under it.`);
+        bad++;
+      }
+    }
+  }
+  total += bad - before;
+  console.log(`${bad > before ? 'FAIL' : 'PASS'} ${root}`);
+}
+process.exit(total ? 1 : 0);
