@@ -9,6 +9,8 @@
 // 3. an attribute array left enabled on a buffer that was deleted, or a draw with no buffer bound.
 // 4. no-WebGL fallback that never shows: the script adds no-gl, the CSS hides the stage, and the
 //    words stay clipped or display:none. A fallback you cannot see is not a fallback.
+// 5. words hidden with scripting off: a hard class="js" on <html> (the script never adds it, so a
+//    visitor without scripts never loses it), or a bare .script { } rule that hides the words.
 //
 // Exit code 1 on any finding.
 import fs from 'node:fs';
@@ -44,6 +46,9 @@ for (const root of roots) {
         bad++;
       }
     }
+    if (/requestAnimationFrame\s*\(/.test(src) && !/prefers-reduced-motion/.test(src)) {
+      console.log(`NOTE ${name}: the script animates but never reads prefers-reduced-motion. CSS can stop a transition; the scene must stop its own idle motion too.`);
+    }
     if (/deleteBuffer\s*\(/.test(src)) {
       console.log(`NOTE ${name}: deleteBuffer() is used. If an attribute array still points at it, every later draw fails with INVALID_OPERATION. Disable the arrays first.`);
     }
@@ -56,6 +61,26 @@ for (const root of roots) {
       if (!/no-gl[^{}]*\.script\s*\{/.test(css)) {
         console.log(`FAIL ${root}: the script adds no-gl without WebGL, but style.css has no rule that shows .script under it.`);
         bad++;
+      }
+    }
+  }
+  if (fs.existsSync(root) && fs.statSync(root).isDirectory()) {
+    const htmlFile = path.join(root, 'index.html');
+    if (fs.existsSync(htmlFile)) {
+      const html = fs.readFileSync(htmlFile, 'utf8');
+      if (/<html[^>]*\bclass="[^"]*\bjs\b/.test(html)) {
+        console.log(`FAIL ${root}: <html> carries a hard class="js". The script must add it (document.documentElement.classList.add('js')), or a visitor with scripting off hides the words.`);
+        bad++;
+      }
+    }
+    const cssFile = path.join(root, 'style.css');
+    if (fs.existsSync(cssFile)) {
+      const css = fs.readFileSync(cssFile, 'utf8');
+      for (const m of css.matchAll(/(^|\})\s*\.script\s*\{([^}]*)\}/g)) {
+        if (/clip-path|left:\s*-\d/.test(m[2])) {
+          console.log(`FAIL ${root}: a bare .script rule hides the words (${m[2].trim().split(/\n/)[0]}...). Keep .script readable by default and hide it only under .js .script.`);
+          bad++;
+        }
       }
     }
   }

@@ -1,10 +1,19 @@
 {
   "name": "tasty",
-  "version": "1.0.0",
+  "version": "6.8.0",
   "private": true,
   "type": "module",
-  "description": "Tasty design skill - deal creative worlds, gate the result",
+  "description": "Tasty \u2014 a design skill for award-level sites: a mixed deck, studio systems, direction rules, and parity mode: measure a build band by band against a real Awwwards Site of the Day, and ship finished pages with a 3D stage, sound and a work modal.",
   "license": "MIT",
+  "scripts": {
+    "deal": "node scripts/tasty.mjs deal",
+    "check": "node scripts/tasty.mjs check",
+    "awwwards": "node scripts/awwwards.mjs list",
+    "parity": "node scripts/parity.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
   "dependencies": {
     "puppeteer": "^24.0.0"
   }
