@@ -33,6 +33,10 @@ You can also paste a link to a site you like. Tasty will study it and tell you i
 - **Pages that trap you.** No forced scrolling, no stolen arrow keys, no "scroll down" hint on a page that cannot scroll.
 - **Filler.** No buzzwords, no icons or pictures used to fill space.
 
+## What Tasty cannot do
+
+Tasty cannot reach the top score without the real site's photos, film, typefaces and motion: a rebuild drawn in code tops out around 80, not 100. If the real site is mostly baked images (a headline that is a picture, photographs or film), the rebuild loses pixel points, and the score says so in plain words. Drawing the same thing in code at the same place can match tone, placement and ink, but it will not match real footage or a real photograph.
+
 Everything after this part is the guide for the assistant.
 
 ---
@@ -57,6 +61,15 @@ Tasty fights all four, and from 5.0.0 it measures the result against the real aw
   A layout rebuilt from the measured blueprint scored 69/100 against quynh.moe, with palette 99 and
   rhythm 100 — every box right, the illustration a stand-in. That gap is the artwork, and no rule can
   close it. Parity mode says so instead of pretending.
+
+### Parity results so far
+
+| rebuild | score | what capped it |
+|---|---|---|
+| `parity/quynh-folio` (layout only, earlier scorer) | **69** | the illustration is a stand-in; pixels 54, palette 99, rhythm 100 |
+| `parity/signal-a-studio` | **79** | stand-in faces earn no type credit (type 0); headline drawn as SVG type; height 6201 vs 6288; pixels 77, palette 99, rhythm 99 |
+| `parity/casa-momo` | **82** | headline is an image and the fonts are private (type 0); 8 of 25 bands blank and left out; drawn stills, not the real photographs and film; pixels 82, palette 100, rhythm 100 |
+| `parity/sweet-tape` | **67** | mostly baked images: 0 live characters, 77 images, private Futura PT (type 55 from the 293px display size only, family 0); drawn stills match 4 of 6 artwork boxes; 6 of 16 bands blank; pixels 52, palette 98, rhythm 100 |
 
 Tasty fights all four:
 
