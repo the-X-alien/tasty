@@ -1,6 +1,6 @@
 # windrose-complete — turn the wind
 
-The ninth page built from the skill alone: a round knob turns one weathervane through eight winds,
+The eighth page built from the skill alone: a round knob turns one weathervane through eight winds,
 and the address keeps the wind you chose (`#nw`).
 
 ```

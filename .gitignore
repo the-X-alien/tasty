@@ -2,3 +2,6 @@ node_modules/
 shots/
 tasty-log.json
 .DS_Store
+references/winners/
+references/specs/*/ref-*.png
+references/specs/*/shots/

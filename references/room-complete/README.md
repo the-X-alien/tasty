@@ -45,5 +45,5 @@ the dial. Then run the gate:
 node ../../scripts/tasty.mjs check room-complete/index.html
 ```
 
-Read `../active-theory.md` before you change the camera. The numbers there are why this page
+Read `../active-theory.md` before you change the camera. The numbers there are the reason this page
 feels calm; a 60° field of view and a 0.4 ease will make it feel cheap.

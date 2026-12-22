@@ -67,10 +67,13 @@ Read this before building. It is short on purpose.
 ## Checks quick reference
 
 - `R1` display ratio ≥ 3× (FAIL under 2.2×, WARN under 3×)
-- `R2` no horizontal scroll at 1440 and 390
+- `R2/R2b` no horizontal scroll at 1440 and 390 · `R10` nor at 320, 768, 1024, 1920
 - `R3` headline + action in the first 900px at 1440
 - `R4` signature in the first screen
 - `R5` big visual present
 - `R6` box-shadow count ≤ 3
-- `F1–F17` floor rules from SKILL.md
+- `R13` type ladder: each heading step ≥ 1.25× · `R14` every text colour readable on its ground
+- `R15` template cluster (eyebrow + centred hero + equal rows + gradient)
+- `R16` no `tabindex` above 0
+- `F1–F26` floor and reflex rules from SKILL.md · `copy` lints the prose
 - `V1–V3` variety against `tasty-log.json`

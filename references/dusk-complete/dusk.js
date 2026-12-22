@@ -136,8 +136,8 @@ function boot() {
   const fullQ = buffer([-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1]);
   const quadPos = buffer(QUAD.pos), quadUV = buffer(QUAD.uv);
 
-  // the clock is painted to a 2D canvas: seven ticks, a hand to the chosen hour,
-  // the reading, a row of stars that grows and two lamps that come on at 18:00.
+  // the rose is painted to a 2D canvas: eight spokes, a marked rim, a needle to the
+  // chosen wind and a row of streaks that lean with it.
   const sheet = document.createElement('canvas');
   sheet.width = 1024;
   sheet.height = 640;
