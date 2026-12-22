@@ -1,3 +1,15 @@
+## 6.10.0 — paper that is not blank, and an hour you turn on the roof
+
+- **A stage page printed blank.** With scripting on, `.script` sits off-screen and the canvas prints
+  as an empty box. Rule 14 now says every stage page ends with a print block: hide the place layer
+  and the controls, bring `.script` back as plain text with paper colours from the tokens.
+- **`references/dusk-complete/`** — a tenth page built from the skill alone, with **turn**: a round
+  clock hand moves one rooftop through seven hours, 16:00 to 22:22, with a drawn clock, stars that
+  grow, lamps that come on at 18:00, the hour in the address (`#19`) and a print block. A bad hash
+  (`#zz`) leaves the hour where it was. Gate: **0 FAIL, 0 WARN, 0 NOTE, 31 PASS**; lint **PASS**.
+- **SKILL.md §2.9 now has fourteen rules**; 14 is print.
+- Version 6.10.0.
+
 ## 6.9.0 — a wind you can send, and a state the address keeps
 
 - **The state a visitor makes was lost on reload.** A frame, a wind, a time: none of the stage pages
