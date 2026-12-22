@@ -46,6 +46,8 @@ function mul(a, b) {
 }
 function transM(x, y, z) { const m = new Float32Array(16); m[0] = m[5] = m[10] = m[15] = 1; m[12] = x; m[13] = y; m[14] = z; return m; }
 function scaleM(x, y, z) { const m = new Float32Array(16); m[0] = x; m[5] = y; m[10] = z; m[15] = 1; return m; }
+function rotX(a) { const c = Math.cos(a), s = Math.sin(a), m = new Float32Array(16); m[0] = 1; m[5] = c; m[6] = s; m[9] = -s; m[10] = c; m[15] = 1; return m; }
+function rotY(a) { const c = Math.cos(a), s = Math.sin(a), m = new Float32Array(16); m[0] = c; m[2] = -s; m[5] = 1; m[8] = s; m[10] = c; m[15] = 1; return m; }
 
 const VS_SKY = `
 attribute vec2 aPos;
@@ -95,6 +97,26 @@ void main() {
   gl_FragColor = vec4(t.rgb, t.a);
 }`;
 
+const VS_MIST = `
+attribute vec3 aPos;
+attribute vec2 aUV;
+uniform mat4 uMVP;
+uniform mat4 uModel;
+varying vec2 vUV;
+void main() { vUV = aUV; gl_Position = uMVP * uModel * vec4(aPos, 1.0); }`;
+
+const FS_MIST = `
+precision highp float;
+uniform vec3 uCol;
+uniform float uAlpha;
+varying vec2 vUV;
+void main() {
+  float y = 1.0 - vUV.y;
+  float a = smoothstep(0.08, 0.34, y) * (1.0 - smoothstep(0.42, 0.78, y));
+  float x = smoothstep(0.0, 0.12, vUV.x) * (1.0 - smoothstep(0.88, 1.0, vUV.x));
+  gl_FragColor = vec4(uCol, a * x * uAlpha);
+}`;
+
 function program(vs, fs) {
   const p = gl.createProgram();
   for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
@@ -124,8 +146,10 @@ const QUAD = {
 function boot() {
   const skyP = program(VS_SKY, FS_SKY);
   const texP = program(VS_TEX, FS_TEX);
+  const mistP = program(VS_MIST, FS_MIST);
   const SKY = locs(skyP, ['uRes', 'uTime', 'uPtr', 'uNight']);
   const TEX = locs(texP, ['aPos', 'aUV', 'uMVP', 'uModel', 'uMap']);
+  const MIST = locs(mistP, ['aPos', 'aUV', 'uMVP', 'uModel', 'uCol', 'uAlpha']);
 
   const fullQ = buffer([-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1]);
   const quadPos = buffer(QUAD.pos), quadUV = buffer(QUAD.uv);
@@ -266,6 +290,9 @@ function boot() {
 
   function announce() {
     const t = clock(night);
+    // the time you chose lives in the address: #0338 opens at 03:38
+    const key = '#' + t.replace(':', '');
+    if (location.hash !== key && history.replaceState) history.replaceState(null, '', key);
     const [w, line] = word(night);
     if (track) {
       track.setAttribute('aria-valuenow', String(Math.round(night * 100)));
@@ -299,6 +326,21 @@ function boot() {
       else if (e.key === 'End') { night = 1; e.preventDefault(); }
     });
   }
+
+  // read the time back from the address; a hash outside the night window leaves the opening state
+  function vFromHash() {
+    const raw = (location.hash || '').replace('#', '').replace(':', '');
+    if (!/^\d{1,4}$/.test(raw)) return null;
+    const s = raw.padStart(4, '0');
+    const h = Number(s.slice(0, 2)), m = Number(s.slice(2));
+    if (h > 23 || m > 59) return null;
+    const dm = (h * 60 + m - 1200 + 1440) % 1440;
+    if (dm > 600) return null;
+    return dm / 600;
+  }
+  function readHash() { const v = vFromHash(); if (v !== null) night = v; }
+  readHash();
+  addEventListener('hashchange', readHash);
 
   function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -362,8 +404,34 @@ function boot() {
     gl.bindTexture(gl.TEXTURE_2D, tex);
     const wallW = portrait ? 3.46 : 4.6;
     const wallH = wallW * (640 / 1024);
-    const model = mul(transM(0, -0.04, 0), scaleM(wallW, wallH, 1));
+    // depth: the harbour plate leans with the pointer and sways a little when idle;
+    // reduced motion stops the sway and the lean
+    const sway = CALM ? 0 : Math.sin(now * 0.00029) * 0.028;
+    const turn = state.ease[0] * 0.14 + sway;
+    const lean = -state.ease[1] * 0.12 + (CALM ? 0 : Math.sin(now * 0.00021) * 0.012);
+    const model = mul(transM(0, -0.04, 0), mul(rotY(turn), mul(rotX(lean), scaleM(wallW, wallH, 1))));
     gl.uniformMatrix4fv(TEX.uModel, false, model);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+    // mist off the water, on its own plane in front: it turns less, so the lean reads as depth
+    gl.useProgram(mistP);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+    const mp = gl.getAttribLocation(mistP, 'aPos');
+    const mu = gl.getAttribLocation(mistP, 'aUV');
+    gl.bindBuffer(gl.ARRAY_BUFFER, quadPos);
+    gl.enableVertexAttribArray(mp);
+    gl.vertexAttribPointer(mp, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, quadUV);
+    gl.enableVertexAttribArray(mu);
+    gl.vertexAttribPointer(mu, 2, gl.FLOAT, false, 0, 0);
+    const toN = clamp(night / 0.35, 0, 1), toD = clamp((night - 0.72) / 0.28, 0, 1);
+    const lowCol = lerp3(lerp3([0.77, 0.42, 0.27], [0.05, 0.12, 0.19], toN), [0.88, 0.59, 0.38], toD);
+    const mistModel = mul(transM(0, -0.04 - wallH * 0.20, 0.42), mul(rotY(turn * 0.55), mul(rotX(lean * 0.6), scaleM(wallW * 1.02, wallH * 0.46, 1))));
+    gl.uniformMatrix4fv(MIST.uMVP, false, vp);
+    gl.uniformMatrix4fv(MIST.uModel, false, mistModel);
+    gl.uniform3fv(MIST.uCol, lowCol);
+    gl.uniform1f(MIST.uAlpha, 0.22 + 0.16 * Math.sin(Math.PI * clamp(night, 0, 1)));
     gl.drawArrays(gl.TRIANGLES, 0, 6);
 
     requestAnimationFrame(frame);
@@ -375,7 +443,8 @@ function boot() {
 
   window.__tide = {
     get night() { return night; },
-    set night(v) { night = clamp(v, 0, 1); }
+    set night(v) { night = clamp(v, 0, 1); },
+    get hash() { return location.hash; }
   };
 }
 
