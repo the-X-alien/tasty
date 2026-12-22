@@ -18,6 +18,7 @@ import path from 'node:path';
 import { serveDir, launchBrowser, scrollThrough, settle } from './lib.mjs';
 import { bandProfile, paletteFromBands } from './parity-bands.mjs';
 import { mirror } from './parity-mirror.mjs';
+import { score, printScore } from './parity-score.mjs';
 
 const HERE = path.dirname(new URL(import.meta.url).pathname);
 const ROOT = path.dirname(HERE);
@@ -35,6 +36,8 @@ function opt(k, dflt) {
 }
 const slugify = u => String(u).replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase();
 const hex = a => '#' + a.map(v => Math.max(0, Math.min(255, v | 0)).toString(16).padStart(2, '0')).join('');
+// A page that freezes or drops frames must not hold a capture forever: every input waits at most ms.
+const within = (p, ms) => Promise.race([Promise.resolve(p).catch(() => {}), new Promise(r => setTimeout(r, ms))]);
 
 // ───────────────────────────────────────────── capture
 
@@ -51,15 +54,15 @@ async function capture(url, opts = {}) {
     await settle(page);
     await new Promise(r => setTimeout(r, opts.wait ?? 8000));
     for (const [x, y] of [[720, 400], [900, 300], [700, 500]]) {
-      await page.mouse.move(x, y, { steps: 6 }).catch(() => {});
+      await within(page.mouse.move(x, y, { steps: 6 }), 3500);
       await new Promise(r => setTimeout(r, 400));
     }
-    await scrollThrough(page);
+    await within(scrollThrough(page), 45000);
     await new Promise(r => setTimeout(r, 1200));
     // Park the pointer in the corner, then wait for fonts and visible images. A pointer left on
     // the content opens hover menus that sit over the screenshot; a font or image still loading
     // leaves a half-drawn page that a rebuild would then be scored against.
-    await page.mouse.move(2, 2).catch(() => {});
+    await within(page.mouse.move(2, 2), 2500);
     await page.evaluate(async () => {
       if (document.fonts && document.fonts.ready) await document.fonts.ready.catch(() => {});
       const imgs = [...document.images].filter(i => { const r = i.getBoundingClientRect(); return r.width > 10 && r.height > 10; });
@@ -160,8 +163,10 @@ async function capture(url, opts = {}) {
           if (f && !faces.includes(f)) faces.push(f);
         } } catch {}
       }
-      // Exact geometry for the first screen: this is what a 1:1 rebuild is built from.
+      // Exact geometry across the whole page: this is what a 1:1 rebuild is built from.
       // Without it the agent guesses padding, and guessing is why builds stop looking alike.
+      // A long page needs its blueprint all the way down, so keep blocks to the end, not just
+      // the first screen; words, media and big structural blocks only, duplicate rects dropped.
       const boxes = [...document.querySelectorAll('body *')].filter(vis)
         .filter(el => !el.matches('br,meta,link,style,script'))
         .map(el => {
@@ -178,11 +183,18 @@ async function capture(url, opts = {}) {
             media: el.matches('img,canvas,video,svg,picture') ? el.tagName.toLowerCase() : null
           };
         })
-        .filter(b => b.w > 4 && b.h > 4 && b.y < 2400)
+        .filter(b => b.w > 4 && b.h > 4)
         // per-letter spans (split-text headlines) hide the real blocks: drop the tiny ones
         .filter(b => !(b.tag === 'span' && b.w < 26))
-        .sort((a, b) => a.y - b.y || a.x - b.x)
-        .slice(0, 120);
+        .filter(b => b.text || b.media || /^(h[1-6]|p|a|button|li|section|header|footer|article|figure|img|video|canvas|svg)$/.test(b.tag) || (b.w >= 200 && b.h >= 60))
+        .sort((a, b) => a.y - b.y || a.x - b.x);
+      const seenBox = new Set();
+      const boxList = boxes.filter(b => {
+        const k = [b.x, b.y, b.w, b.h, b.tag, b.text, b.media].join('|');
+        if (seenBox.has(k)) return false;
+        seenBox.add(k);
+        return true;
+      }).slice(0, 650);
       // A headline set as an image has no DOM font size (it reads the body size, usually 16px).
       const bigHeadingImg = [...document.querySelectorAll('img')].filter(vis).some(i => {
         const r = i.getBoundingClientRect();
@@ -197,11 +209,11 @@ async function capture(url, opts = {}) {
           x: Math.round(r.left), y: Math.round(r.top + scrollY), w: Math.round(r.width), h: Math.round(r.height),
           alt: (el.getAttribute('alt') || el.getAttribute('aria-label') || el.className || '').toString().split(' ')[0].slice(0, 40)
         };
-      }).filter(a => a.w >= 400 && a.h >= 40).sort((a, b) => a.y - b.y || a.x - b.x).slice(0, 12);
+      }).filter(a => a.w >= 400 && a.h >= 40).sort((a, b) => a.y - b.y || a.x - b.x).slice(0, 40);
       return {
         title: document.title,
         displayIsImage: !(h1 && h1.innerText.trim()) && bigHeadingImg,
-        boxes, artwork,
+        boxes: boxList, artwork,
         h1: h1 ? h1.innerText.trim().slice(0, 160) : '',
         palette,
         families: [...fams].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([f, n]) => ({ f, n })),
@@ -227,243 +239,6 @@ async function capture(url, opts = {}) {
     fs.writeFileSync(path.join(dir, 'spec.json'), JSON.stringify(specOut, null, 2) + '\n');
     return { dir, spec: specOut };
   } finally { await browser.close(); }
-}
-
-// ───────────────────────────────────────────── score
-
-async function score(specPath, pageFile, opts = {}) {
-  const spec = JSON.parse(fs.readFileSync(specPath, 'utf8'));
-  const specDir = path.dirname(path.resolve(specPath));
-  const pageDir = path.dirname(path.resolve(pageFile));
-  const shotsOut = opts.shots || 'shots';
-  const target = Number(opts.target || 92);
-  fs.mkdirSync(shotsOut, { recursive: true });
-  const base = path.basename(pageFile).replace(/\.html?$/i, '');
-
-  const browser = await launchBrowser();
-  const { server, port } = await serveDir(pageDir);
-  const refDir = path.join(pageDir, '.tasty-ref');
-  fs.mkdirSync(refDir, { recursive: true });
-  fs.copyFileSync(path.join(specDir, 'ref-full.png'), path.join(refDir, 'ref-full.png'));
-  fs.copyFileSync(path.join(specDir, 'ref-fold.png'), path.join(refDir, 'ref-fold.png'));
-  const refUrl = `http://127.0.0.1:${port}/.tasty-ref/ref-full.png`;
-  try {
-    const page = await browser.newPage();
-    await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
-    await page.goto(`http://127.0.0.1:${port}/${encodeURIComponent(path.basename(pageFile))}`, { waitUntil: 'load', timeout: 45000 }).catch(() => {});
-    // A build with its own loader or router can swap the frame under us. The page is what
-    // matters, not the frame handle: retry the settle pass instead of failing the score.
-    await settle(page).catch(() => {});
-    // The same schedule as capture: settle, 8s for the intro, pointer sweep, scroll
-    // through, then shoot from the top. A mirror must be read at the moment the
-    // reference was read, or the score describes two different frames of one page.
-    await new Promise(r => setTimeout(r, 8000));
-    for (const [x, y] of [[720, 400], [900, 300], [700, 500]]) {
-      await page.mouse.move(x, y, { steps: 6 }).catch(() => {});
-      await new Promise(r => setTimeout(r, 400));
-    }
-    await scrollThrough(page).catch(() => {});
-    await new Promise(r => setTimeout(r, 1200));
-    await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {});
-    await page.mouse.move(2, 2).catch(() => {});
-    await page.evaluate(async () => {
-      if (document.fonts && document.fonts.ready) await document.fonts.ready.catch(() => {});
-      const imgs = [...document.images].filter(i => { const r = i.getBoundingClientRect(); return r.width > 10 && r.height > 10; });
-      await Promise.race([Promise.all(imgs.map(i => i.complete ? 0 : new Promise(res => { i.onload = i.onerror = res; }))), new Promise(r => setTimeout(r, 5000))]);
-    }).catch(() => {});
-    await new Promise(r => setTimeout(r, 600));
-
-    const full = path.join(shotsOut, `${base}-parity-full.png`);
-    await page.screenshot({ path: full, fullPage: true });
-    fs.copyFileSync(full, path.join(refDir, 'build-full.png'));
-    // read the build's own band profile from the same pixels the comparison uses
-    const buildBands = await bandProfile(full);
-
-    const localSpec = await page.evaluate(() => {
-      const vis = el => { const r = el.getBoundingClientRect(), s = getComputedStyle(el); return r.width > 2 && r.height > 2 && s.display !== 'none'; };
-      const rgbs = c => { const m = (c || '').match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/); if (!m || (m[4] !== undefined && +m[4] < 0.05)) return null; return '#' + [+m[1], +m[2], +m[3]].map(v => Math.round(v).toString(16).padStart(2, '0')).join(''); };
-      const areas = new Map();
-      for (const el of document.querySelectorAll('body *')) {
-        if (!vis(el)) continue;
-        const r = el.getBoundingClientRect(), s = getComputedStyle(el);
-        const w = Math.min(r.width, innerWidth) * Math.min(r.height, 4000);
-        for (const [c, k] of [[s.backgroundColor, 1], [s.color, 0.22]]) {
-          const h = rgbs(c); if (!h) continue;
-          areas.set(h, (areas.get(h) || 0) + w * k);
-        }
-      }
-      const heads = [...document.querySelectorAll('h1,h2,h3')].filter(vis);
-      const h1 = document.querySelector('h1');
-      const fam = f => (f || '').split(',')[0].replace(/["']/g, '').trim();
-      return {
-        palette: [...areas].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([hex, w]) => ({ hex, w })),
-        maxSize: h1 ? Math.round(parseFloat(getComputedStyle(h1).fontSize)) : (heads.length ? Math.round(Math.max(...heads.map(h => parseFloat(getComputedStyle(h).fontSize)))) : 16),
-        families: [...new Set([...document.querySelectorAll('h1,h2,h3,p,li,a,button')].filter(vis).map(el => fam(getComputedStyle(el).fontFamily)))],
-        height: document.documentElement.scrollHeight,
-        canvas: document.querySelectorAll('canvas').length
-      };
-    });
-
-    // reference artwork boxes to report on: big images, video and canvas. Old specs without
-    // the list fall back to the captured boxes that are images or film.
-    const refArtwork = (spec.artwork && spec.artwork.length ? spec.artwork
-      : (spec.boxes || []).filter(b => ['img', 'video', 'canvas'].includes(b.media)).map(b => ({ tag: b.media, x: b.x, y: b.y, w: b.w, h: b.h, alt: (b.text || b.cls || '').slice(0, 40) })))
-      .filter(a => a.w >= 400 && a.h >= 40).slice(0, 8);
-
-    // band-by-band pixel compare at 720px wide, 400px tall — the same grid as the profile.
-    // Two numbers per band: colour error (MAE over every sampled pixel) and ink overlap
-    // (Dice of the two ink masks, each measured from its own band ground). A page that is
-    // only white scores well on colour error and nothing on ink overlap, which is the point.
-    const cmp = await page.evaluate(async ({ refUrl, buildUrl, refBands, buildBands, artwork }) => {
-      const load = src => new Promise((res, rej) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = () => rej(new Error('no image: ' + src)); i.src = src; });
-      const [ri, bi] = await Promise.all([load(refUrl), load(buildUrl)]);
-      const W = 720, BAND = 400;
-      const Hr = Math.round(ri.height * W / ri.width), Hb = Math.round(bi.height * W / bi.width);
-      const cv = (img, H) => {
-        const c = document.createElement('canvas'); c.width = W; c.height = H;
-        const x = c.getContext('2d'); x.drawImage(img, 0, 0, W, H);
-        return x.getImageData(0, 0, W, H).data;
-      };
-      const R = cv(ri, Hr), B = cv(bi, Hb);
-      const rgb = h => (h && h[0] === '#') ? [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)) : [255, 255, 255];
-      const bands = [];
-      const H = Math.max(Hr, Hb);
-      for (let y0 = 0; y0 < H; y0 += BAND) {
-        const y1 = Math.min(H, y0 + BAND);
-        const rG = rgb((refBands.find(x => x.y === y0) || {}).ground);
-        const bG = rgb((buildBands.find(x => x.y === y0) || {}).ground);
-        let sum = 0, n = 0, big = 0, inkR = 0, inkB = 0, inter = 0;
-        const step = 2;                     // sample every 2nd pixel: same shape, 4× faster
-        for (let y = y0; y < y1; y += 1) {
-          for (let x = 0; x < W; x += step) {
-            const inR = y < Hr, inB = y < Hb;
-            let d, ir = false, ib = false;
-            if (inR) {
-              const i = (y * W + x) * 4;
-              if (inB) d = (Math.abs(R[i] - B[i]) + Math.abs(R[i + 1] - B[i + 1]) + Math.abs(R[i + 2] - B[i + 2])) / 3;
-              else d = 90;                  // the build ends here: that band is missing
-              ir = Math.abs(R[i] - rG[0]) + Math.abs(R[i + 1] - rG[1]) + Math.abs(R[i + 2] - rG[2]) > 42;
-              if (inB) ib = Math.abs(B[i] - bG[0]) + Math.abs(B[i + 1] - bG[1]) + Math.abs(B[i + 2] - bG[2]) > 42;
-            } else {
-              d = 90;
-              if (inB) { const i = (y * W + x) * 4; ib = Math.abs(B[i] - bG[0]) + Math.abs(B[i + 1] - bG[1]) + Math.abs(B[i + 2] - bG[2]) > 42; }
-            }
-            sum += d; n++;
-            if (d > 40) big++;
-            if (ir) inkR++;
-            if (ib) inkB++;
-            if (ir && ib) inter++;
-          }
-        }
-        const dice = (inkR + inkB) ? (2 * inter) / (inkR + inkB) : 1;
-        bands.push({ y: y0, h: y1 - y0, mae: +(sum / n).toFixed(1), off: +(big / n * 100).toFixed(1), refInk: +(inkR / n * 100).toFixed(1), buildInk: +(inkB / n * 100).toFixed(1), dice: +dice.toFixed(2) });
-      }
-      // artwork boxes: how much dark ink each side puts inside the reference's image boxes.
-      // Drawn artwork (SVG/canvas type, shapes, a generated still) raises buildDark; a grey or
-      // empty box does not. The same ink is already scored in the bands' overlap.
-      const darkShare = (px, H, a) => {
-        const x0 = Math.max(0, Math.round(a.x * W / 1440)), x1 = Math.min(W, Math.round((a.x + a.w) * W / 1440));
-        const y0 = Math.max(0, Math.round(a.y * W / 1440)), y1 = Math.min(H, Math.round((a.y + a.h) * W / 1440));
-        let n = 0, dk = 0;
-        for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
-          const i = (y * W + x) * 4; n++;
-          if ((px[i] + px[i + 1] + px[i + 2]) / 3 < 90) dk++;
-        }
-        return n ? +(dk / n * 100).toFixed(1) : 0;
-      };
-      const art = (artwork || []).map(a => ({ ...a, refDark: darkShare(R, Hr, a), buildDark: darkShare(B, Hb, a) }));
-      return { Hr, Hb, bands, art };
-    }, { refUrl, buildUrl: `http://127.0.0.1:${port}/.tasty-ref/build-full.png`, refBands: spec.bands || [], buildBands, artwork: refArtwork });
-
-    fs.copyFileSync(path.join(specDir, 'ref-full.png'), path.join(shotsOut, `${base}-parity-ref.png`));
-
-    // A band's score blends colour error with ink overlap. The overlap weight grows with the
-    // ink in the band (75% at 3% ink and above, linear below), so a white band cannot score
-    // 90+ by being blank while the reference has text or a picture there — the old MAE-only
-    // score did exactly that: an empty white page at the right height was scoring 64/100.
-    const bandScore = b => {
-      const maeScore = Math.max(0, 100 - b.mae * 1.55);
-      const w = 0.75 * Math.min(1, Math.max(b.refInk || 0, b.buildInk || 0) / 3);
-      return maeScore * (1 - w) + (b.dice ?? 0) * 100 * w;
-    };
-    const weighted = cmp.bands.map(b => ({ ...b, score: Math.round(bandScore(b)) }));
-    const pixelScore = weighted.length ? weighted.reduce((a, b) => a + b.score * b.h, 0) / weighted.reduce((a, b) => a + b.h, 0) : 0;
-
-    // palette: the reference's colours must be present, in a similar share.
-    // Both sides are read from the pixels of the full-page shot — the same way the bands are —
-    // so a colour painted by an image still counts and a CSS colour under an overlay does not.
-    // Old specs without band colours fall back to their saved palette.
-    const refPal0 = paletteFromBands(spec.bands || []);
-    const refPal = refPal0.length ? refPal0 : (spec.palette || []);
-    const localPal = paletteFromBands(buildBands);
-    const hexDist = (a, b) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); const [x, y] = [p(a), p(b)]; return Math.sqrt(2 * (x[0] - y[0]) ** 2 + 4 * (x[1] - y[1]) ** 2 + 3 * (x[2] - y[2]) ** 2) / 3; };
-    let palSum = 0, palW = 0;
-    for (const p of refPal.slice(0, 6)) {
-      const d = Math.min(...localPal.map(l => hexDist(p.hex, l.hex)), 255);
-      const w = Math.sqrt(p.w || 1);
-      palSum += Math.max(0, 100 - d * 1.5) * w; palW += w;
-    }
-    const palScore = palW ? palSum / palW : 50;
-
-    // type: display size and families.
-    // A headline baked into an image has no DOM size (it reads the body size, usually 16px).
-    // Scoring a text build against that 16px punishes it for setting type at all, so on those
-    // references only the families count and the size row of the report says why.
-    const sizeScore = Math.max(0, 100 - Math.abs((spec.maxSize || 64) - localSpec.maxSize) * 1.5);
-    const refFams = (spec.families || []).map(f => f.f.toLowerCase());
-    const locFams = localSpec.families.map(f => f.toLowerCase());
-    const shared = refFams.filter(f => locFams.some(l => l.includes(f) || f.includes(l)));
-    const famScore = refFams.length ? Math.min(100, shared.length / Math.max(1, Math.min(refFams.length, 3)) * 100) : 70;
-    const typeScore = spec.displayIsImage ? famScore : 0.55 * sizeScore + 0.45 * famScore;
-
-    // rhythm: page length and section count against the reference
-    const lenScore = Math.max(0, 100 - Math.abs(1 - localSpec.height / (spec.height || 1)) * 100);
-    const rhythmScore = lenScore;
-
-    const overall = Math.round(0.62 * pixelScore + 0.16 * palScore + 0.07 * typeScore + 0.15 * rhythmScore);
-
-    // fix list: the worst bands, with what the reference puts there
-    const pxScale = (spec.height || cmp.Hr * 2) / cmp.Hr;   // 720-wide band pixels → page pixels
-    const worst = [...weighted].sort((a, b) => a.score - b.score).slice(0, 6).map(b => {
-      const secs = (spec.sections || []).filter(s => s.y + s.h > b.y * pxScale && s.y < (b.y + b.h) * pxScale).slice(0, 3);
-      const prof = (spec.bands || []).find(x => x.y === b.y);
-      const bprof = buildBands.find(x => x.y === b.y);
-      return {
-        band: `${Math.round(b.y * pxScale)}–${Math.round((b.y + b.h) * pxScale)}px`, score: b.score, mae: b.mae, dice: b.dice ?? 0,
-        refGround: prof ? prof.ground : null,
-        refInk: prof ? prof.ink : null,
-        refColours: prof ? prof.colours.map(c => c.hex) : [],
-        buildGround: bprof ? bprof.ground : null,
-        buildInk: bprof ? bprof.ink : null,
-        buildColours: bprof ? bprof.colours.map(c => c.hex) : [],
-        refSections: secs.map(s => [s.tag, s.bg, s.maxSize ? s.maxSize + 'px' : '', s.text].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim().slice(0, 84))
-      };
-    });
-
-    const out = {
-      reference: spec.url, slug: spec.slug, page: pageFile, date: new Date().toISOString().slice(0, 10),
-      target, score: overall,
-      pass: overall >= target,
-      axes: { pixels: Math.round(pixelScore), palette: Math.round(palScore), type: Math.round(typeScore), rhythm: Math.round(rhythmScore) },
-      detail: {
-        refHeight: spec.height, buildHeight: localSpec.height,
-        refMax: spec.maxSize, buildMax: localSpec.maxSize,
-        displayIsImage: !!spec.displayIsImage,
-        refMaxNote: spec.displayIsImage ? 'headline is an image — no DOM display size' : null,
-        refPalette: refPal.slice(0, 6).map(p => p.hex),
-        buildPalette: localPal.slice(0, 6).map(p => p.hex),
-        refFamilies: (spec.families || []).slice(0, 4).map(f => f.f),
-        buildFamilies: localSpec.families.slice(0, 4),
-        refSections: (spec.sections || []).length,
-        bands: weighted.map(b => ({ ...b, step: Math.round(b.h) })),
-        artwork: cmp.art
-      },
-      fix: worst,
-      shots: { ref: `${base}-parity-ref.png`, build: `${base}-parity-full.png` }
-    };
-    fs.writeFileSync(path.join(pageDir, 'PARITY.json'), JSON.stringify(out, null, 2) + '\n');
-    return out;
-  } finally { await browser.close(); server.close(); }
 }
 
 // ───────────────────────────────────────────── sync
@@ -584,33 +359,6 @@ p.lead{margin:0 0 32px;color:#8b8880;max-width:60ch}
   return out;
 }
 
-function printScore(o) {
-  const bar = n => '█'.repeat(Math.round(n / 5)).padEnd(20, '·');
-  console.log(`\nPARITY — ${o.page} against ${o.reference}`);
-  console.log(`  score ${o.score}/100  target ${o.target}  ${o.pass ? 'PASS' : 'SHORT'}`);
-  for (const [k, v] of Object.entries(o.axes)) console.log(`  ${k.padEnd(8)} ${String(v).padStart(3)} ${bar(v)}`);
-  console.log(`  height   ref ${o.detail.refHeight}px · build ${o.detail.buildHeight}px`);
-  console.log(`  type     ref ${o.detail.refMaxNote ? '— (' + o.detail.refMaxNote + ')' : o.detail.refMax + 'px'} ${o.detail.refFamilies.join(', ')}`);
-  console.log(`           build ${o.detail.buildMax}px ${o.detail.buildFamilies.join(', ')}`);
-  if (o.detail.refPalette) console.log(`  palette  ref ${o.detail.refPalette.join(' ')}\n           build ${(o.detail.buildPalette || []).join(' ')}`);
-  if (o.detail.artwork && o.detail.artwork.length) {
-    console.log('  artwork  the reference uses images or film here; drawn ink counts the same in pixels');
-    for (const a of o.detail.artwork.slice(0, 6)) console.log(`           ${a.tag} ${a.x},${a.y} ${a.w}×${a.h}  dark ${a.refDark}% ref · ${a.buildDark}% build`);
-  }
-  console.log('\n  worst bands (fix these first, top to bottom):');
-  for (const f of o.fix) {
-    console.log(`   ${String(f.score).padStart(3)}  ${f.band}  ink overlap ${Math.round((f.dice ?? 0) * 100)}%  ref ink ${f.refInk ?? '?'}% · build ${f.buildInk ?? '?'}%`);
-    console.log(`             ref ground ${f.refGround || '?'}  ${f.refColours.join(' ')}`);
-    if (f.buildGround) console.log(`             build ground ${f.buildGround}  ${f.buildColours.join(' ')}`);
-    for (const s of f.refSections) console.log(`        ${s}`);
-  }
-  console.log(`\n  images  ${o.shots.ref} | ${o.shots.build}`);
-  const artLow = (o.detail.artwork || []).some(a => a.refDark >= 2 && a.buildDark < Math.max(2, a.refDark * 0.25));
-  if (!o.pass) console.log('  Next: match the ink and where it sits, the ground colour or the band rhythm toward the rows above, then score again.');
-  if (!o.pass && artLow) console.log('  An artwork box is still nearly empty: draw original art there in code (SVG/canvas type, shapes, a generated still) — never a grey or empty box.');
-  if (!o.pass) console.log('  Ceiling: pixels are 62% of the score. 92 needs the reference\'s own artwork or your own drawn artwork matched to its boxes (SVG/canvas type, shapes, a generated still); grey stand-ins top out near 70–80.');
-}
-
 // ───────────────────────────────────────────── main
 
 // guide: the measured blueprint a 1:1 build is drawn from, not guessed at.
@@ -629,9 +377,11 @@ function cmdGuide(specArg) {
   console.log(`  page ${s.height}px · ${s.displayIsImage ? 'display is an image — draw it (see ARTWORK)' : 'display ' + s.maxSize + 'px'} · body ${s.bodySize}px · ground ${ground}`);
   console.log(`  families ${s.families.slice(0, 4).map(f => f.f).join(', ')}`);
   console.log(`  scale ${s.typeScale.slice(0, 8).map(t => t.size).join(' / ')}`);
-  const art = (s.artwork && s.artwork.length ? s.artwork
-    : (s.boxes || []).filter(b => ['img', 'video', 'canvas'].includes(b.media)).map(b => ({ tag: b.media, x: b.x, y: b.y, w: b.w, h: b.h, alt: (b.text || b.cls || '').slice(0, 40) })))
-    .filter(a => a.w >= 400 && a.h >= 40).slice(0, 8);
+  const seenArt = new Set();
+  const art = [...(s.artwork || []), ...(s.boxes || []).filter(b => ['img', 'video', 'canvas'].includes(b.media)).map(b => ({ tag: b.media, x: b.x, y: b.y, w: b.w, h: b.h, alt: (b.text || b.cls || '').slice(0, 40) }))]
+    .filter(a => a.w >= 400 && a.h >= 40)
+    .filter(a => { const k = [a.tag, a.x, a.y, a.w, a.h].join('|'); if (seenArt.has(k)) return false; seenArt.add(k); return true; })
+    .sort((a, b) => a.y - b.y || a.x - b.x).slice(0, 24);
   if (s.displayIsImage || art.length) {
     console.log('\n  ARTWORK TO DRAW (images or film in the reference — no grey stand-ins)');
     for (const a of art) console.log(`   ${pad(a.tag, 6)} x${String(a.x).padStart(4)} y${String(a.y).padStart(6)} ${pad(a.w + '×' + a.h, 10)} ${a.alt || ''}`);
@@ -642,7 +392,7 @@ function cmdGuide(specArg) {
   for (const sec of (s.sections || [])) {
     console.log(`   ${pad(sec.tag, 8)} y${String(sec.y).padStart(6)} h${String(sec.h).padStart(5)}  ${pad(sec.bg || '', 9)} ${pad(sec.maxSize ? sec.maxSize + 'px' : '', 6)} ${pad(sec.font || '', 18)} ${sec.canvas ? 'canvas ' : ''}${sec.video ? 'video ' : ''}${sec.image ? 'media ' : ''}${sec.text.slice(0, 54)}`);
   }
-  console.log('\n  BOXES (measured blocks to y=2400, exact pixels at 1440 wide)');
+  console.log('\n  BOXES (measured blocks across the whole page, exact pixels at 1440 wide)');
   for (const b of (s.boxes || [])) {
     const label = `${b.tag}${b.cls ? '.' + b.cls.split(' ')[0] : ''}`;
     console.log(`   ${pad('x' + b.x, 7)} ${pad('y' + b.y, 7)} ${pad(b.w + '×' + b.h, 10)} ${pad(label, 22)} ${pad(b.font + ' ' + b.size + '/' + b.weight, 26)} ${pad(b.colour || '', 8)} ${pad(b.bg || '', 8)} ${b.transform ? 'T ' : '  '}${b.text || b.media || ''}`);
