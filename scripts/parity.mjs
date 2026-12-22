@@ -38,6 +38,9 @@ const slugify = u => String(u).replace(/^https?:\/\//, '').replace(/^www\./, '')
 const hex = a => '#' + a.map(v => Math.max(0, Math.min(255, v | 0)).toString(16).padStart(2, '0')).join('');
 // A page that freezes or drops frames must not hold a capture forever: every input waits at most ms.
 const within = (p, ms) => Promise.race([Promise.resolve(p).catch(() => {}), new Promise(r => setTimeout(r, ms))]);
+const PUBLIC_FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'fonts.bunny.net', 'fonts.cdnfonts.com', 'fonts.fontshare.com', 'cdn.fontshare.com'];
+const isPublicFontUrl = u => { try { const url = new URL(u); const h = url.hostname; if (PUBLIC_FONT_HOSTS.some(d => h === d || h.endsWith('.' + d))) return true; return h === 'cdn.jsdelivr.net' && /fontsource/i.test(url.pathname); } catch { return false; } };
+const normFont = f => String(f || '').toLowerCase().replace(/["']/g, '').trim();
 
 // ───────────────────────────────────────────── capture
 
@@ -156,13 +159,28 @@ async function capture(url, opts = {}) {
         webgl: [...document.querySelectorAll('canvas')].some(c => { try { return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return true; } })
       };
       const sticky = [...document.querySelectorAll('*')].filter(el => ['fixed', 'sticky'].includes(getComputedStyle(el).position) && vis(el)).length;
-      const faces = [];
+      const faces = [], fontRules = [], publicCss = [];
       for (const sheet of document.styleSheets) {
         try { for (const r of sheet.cssRules) if (r.type === CSSRule.FONT_FACE_RULE) {
           const f = r.style.getPropertyValue('font-family').replace(/["']/g, '').trim();
           if (f && !faces.includes(f)) faces.push(f);
-        } } catch {}
+          const srcs = (r.style.getPropertyValue('src') || '').match(/url\(["']?([^"')]+)/g) || [];
+          if (f) for (const s of srcs) fontRules.push({ f, url: s.replace(/^url\(["']?/, '').replace(/["']$/, '') });
+        } } catch { if (sheet.href) publicCss.push(sheet.href); }
       }
+      // live text length and how much of the page big media covers: a page whose words are
+      // baked into pictures must be named as such, not scored as if live type could match it.
+      const textChars = (document.body.innerText || '').trim().length;
+      const docH = document.documentElement.scrollHeight;
+      let mediaArea = 0;
+      for (const el of document.querySelectorAll('img,video,canvas')) {
+        if (!vis(el)) continue;
+        const r = el.getBoundingClientRect();
+        const mx0 = Math.max(0, r.left), mx1 = Math.min(innerWidth, r.right);
+        const my0 = Math.max(0, r.top + scrollY), my1 = Math.min(docH, r.bottom + scrollY);
+        if (mx1 > mx0 && my1 > my0) mediaArea += (mx1 - mx0) * (my1 - my0);
+      }
+      const mediaShare = Math.round(Math.min(100, mediaArea / Math.max(1, innerWidth * docH) * 100));
       // Exact geometry across the whole page: this is what a 1:1 rebuild is built from.
       // Without it the agent guesses padding, and guessing is why builds stop looking alike.
       // A long page needs its blueprint all the way down, so keep blocks to the end, not just
@@ -222,15 +240,30 @@ async function capture(url, opts = {}) {
         bodySize,
         maxSize: h1 ? Math.round(parseFloat(getComputedStyle(h1).fontSize)) : bodySize,
         sections, media, sticky,
+        textChars, mediaShare, fontRules, publicCss,
         height: document.documentElement.scrollHeight
       };
     });
 
+    // public font hosts: real faces a rebuild may load for itself (fallback names never count)
+    const cssFams = new Set();
+    for (const href of (spec.publicCss || []).slice(0, 6)) {
+      if (!isPublicFontUrl(href)) continue;
+      try {
+        const r = await fetch(href, { signal: AbortSignal.timeout(6000) });
+        if (r.ok) { const t = await r.text(); for (const m of t.matchAll(/font-family\s*:\s*['"]?([^;'"}\n]+)/g)) cssFams.add(normFont(m[1])); }
+      } catch {}
+    }
+    const publicFonts = [...new Set([...cssFams, ...(spec.fontRules || []).filter(r => isPublicFontUrl(r.url)).map(r => normFont(r.f))])];
+    const bakedImages = { textChars: spec.textChars, mediaShare: spec.mediaShare, mostlyBaked: spec.textChars < 400 && (spec.mediaShare >= 25 || (spec.artwork || []).length >= 3) };
+
     const bands = await bandProfile(full);
+    const { textChars, mediaShare, fontRules, publicCss, ...keepSpec } = spec;
     const specOut = {
       url, slug, captured: new Date().toISOString().slice(0, 16).replace('T', ' '),
       shots: { fold: 'ref-fold.png', full: 'ref-full.png' },
-      ...spec,
+      ...keepSpec,
+      publicFonts, bakedImages,
       // the palette comes from the pixels, not from CSS: a white page can sit in a black
       // body with a white overlay, and the DOM then reports black as its main colour
       palette: paletteFromBands(bands),
@@ -375,7 +408,8 @@ function cmdGuide(specArg) {
   console.log(`\nGUIDE — ${s.title || s.slug} · ${s.url}`);
   const ground = (s.bands && s.bands[0] && s.bands[0].ground) || (s.palette[0] || {}).hex;
   console.log(`  page ${s.height}px · ${s.displayIsImage ? 'display is an image — draw it (see ARTWORK)' : 'display ' + s.maxSize + 'px'} · body ${s.bodySize}px · ground ${ground}`);
-  console.log(`  families ${s.families.slice(0, 4).map(f => f.f).join(', ')}`);
+  console.log(`  families ${s.families.slice(0, 4).map(f => f.f).join(', ')}${s.publicFonts && s.publicFonts.length ? ' · public font host: ' + s.publicFonts.join(', ') : ''}`);
+  if (s.bakedImages && s.bakedImages.mostlyBaked) console.log(`  MOSTLY BAKED IMAGES — live text ${s.bakedImages.textChars} chars, images cover ${s.bakedImages.mediaShare}% of the page: draw the artwork; live type cannot match this frame`);
   console.log(`  scale ${s.typeScale.slice(0, 8).map(t => t.size).join(' / ')}`);
   const seenArt = new Set();
   const art = [...(s.artwork || []), ...(s.boxes || []).filter(b => ['img', 'video', 'canvas'].includes(b.media)).map(b => ({ tag: b.media, x: b.x, y: b.y, w: b.w, h: b.h, alt: (b.text || b.cls || '').slice(0, 40) }))]
@@ -484,6 +518,12 @@ async function main() {
       console.log(`winner ${w.date} ${w.title} — ${url}`);
     } else {
       url = argv.slice(1).find(a => !a.startsWith('--'));
+      // a bare slug is looked up in the archive instead of being passed to the browser as a bad URL
+      if (url && !/^https?:/.test(url) && fs.existsSync(DB)) {
+        const w = JSON.parse(fs.readFileSync(DB, 'utf8')).winners.find(x => x.slug === url || x.title.toLowerCase() === url.toLowerCase());
+        if (w) { url = w.site; id = id || w.slug; }
+      }
+      if (url && !/^https?:/.test(url)) { console.error(`"${url}" is not a URL or a known winner slug — use capture --winner <slug> | capture <url>`); process.exit(1); }
     }
     if (!url) { console.error('usage: parity.mjs capture --winner <slug> | capture <url>'); process.exit(1); }
     const wait = Number(opt('wait', 8000));
