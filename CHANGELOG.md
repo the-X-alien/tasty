@@ -1,3 +1,35 @@
+## 6.14.0 — a flat page with depth and a door, and the cards that fought it
+
+- **The hard case.** Asked for a page where 3D is the wrong answer — "no 3D, flat layout, pure type" —
+  the skill still leaked 3D and canvas: the deal dealt canvas signatures (`thread-gl`, `canvas-layer`,
+  `shader-haze`, `scroll-film`), scene archetypes (`full-bleed-tunnel`, `floating-object`), canvas
+  motions (`cursor-trail`, `shader-grain`, `parallax-layers`), 3D signatures (`page-turn`, `pin-turn`),
+  and picture constraints and photo-built worlds (`atelier`, `nightreel`). `--direction "no 3D"`
+  matched the 3D direction first, and a type-only page failed the letter of Bold Floor B2.
+- **Deck (`scripts/deck.mjs`, local).** `no-3d` refuses the 3D signatures; the brief reads `type-only`
+  from "pure type / type only / no pictures / words only" and refuses picture cards, photo worlds and
+  canvas axes. New `CARD_CLASHES` (23 pairs) rejects cards that fight themselves — `one-screen` with
+  `time-spine` or `scrub-sequence`, `no-photos` with `nightreel`, `photo-once` with `colossal` — and
+  `tasty.mjs` prints them as `(self-clash)`. A new `flat` direction comes before `threed`, matches
+  `no 3D / flat / pure type / typographic` and suppresses `threed` in the same brief.
+- **Gate.** `F30` now counts radios, checkboxes and selects as direct `step` controls, so an
+  elimination finder built from native inputs is not flagged as a costume.
+- **Skill.** New §2.10 "Flat and type-only pages": depth is structural, not cosmetic; the doorway is
+  a real action in the fold and at every station; refuse tilt cards, glass, a canvas snuck back or a
+  dead list. Bold Floor **B2** counts a headline set at ≥ 100px as the big visual, so a type-only hero
+  passes on its own terms. `references/directions.md` gains a Flat row and the flat playbook. Files
+  now lists thirteen small pages (tock, mend, press were missing).
+- **`references/press-complete/`** — Harebell Press, a demo letterpress poetry press, built cold
+  from the fixed deal: Risograph Sheet card (combo `3nal2o`), vertical film of five full-height
+  scenes, `elimination` structure, verb **step**. A giant HAREBELL wordmark stuck out of register,
+  huge condensed headlines, a three-question finder on native radios that takes books off the shelf
+  and names why each one left, a real order link at every station, a sound strip and a script block.
+  No canvas, no WebGL, no photos. Gate: **0 FAIL, 0 WARN, 2 NOTE, 29 PASS**; lint **PASS**. Checked
+  in a browser: scenes at 900/900 at 1440×900, 720 at 1280×720, 844 at 390×844, 1024 at 768×1024;
+  no sideways overflow; number keys, arrows, back and start over work; the sound strip toggles;
+  scripts off shows all six books with order links; reduced motion turns snapping off.
+- Version 6.14.0.
+
 ## 6.13.0 — a quick start for the person asking, and a café on a date spine
 
 - **README quick start.** The README now opens with one plain page for the person who asks
@@ -296,7 +328,7 @@ release rebuilds the page to the reference's measured furniture, and rebuilds th
   block. Three glass pills in the corner. A scroll cue. A footer that scrolls in as the last screen
   and takes the fixed UI with it. All positions, sizes and easing are the reference's measured ones.
 - The work is four labels, one per slice of the work chapter, each opening the same glass card:
-  cover drawn in 2D, caption pill, thumbnails, arrows, Escape, focus returned.
+  cover drawn in 2D, caption pill, thumbnails, arrows, Escape, focus returned to the modal.
 - The loader now asks first: *Enter with sound* or *Enter muted*, after the bar reaches 100.
 - The cursor is a dot and a ring that grows on links; the phone keeps its own cursor.
 
@@ -328,9 +360,9 @@ shipped a stage, but it was a tube generated in JavaScript. It is now a model bu
 **Added**
 
 - `tools/build-stage.py` — a headless Blender 4.5 recipe: a cube cut into facets, pushed with a
-cloud texture, beveled and flat shaded (a slab and a shard); a trefoil curve with a round bevel
-converted to a tube (the filament); a thin torus (the orbit). Materials carry base and emissive
-colour, so the page knows what glows. Export: `blender -b -P tools/build-stage.py -- <out.glb>`.
+  cloud texture, beveled and flat shaded (a slab and a shard); a trefoil curve with a round bevel
+  converted to a tube (the filament); a thin torus (the orbit). Materials carry base and emissive
+  colour, so the page knows what glows. Export: `blender -b -P tools/build-stage.py -- <out.glb>`.
 - `references/thread-complete/assets/stage.glb` — the result: 18,078 triangles, 0.65 MB, three
   materials, four nodes.
 - `references/thread-complete/model.js` — a GLB reader in about 150 lines: chunks, accessors with
