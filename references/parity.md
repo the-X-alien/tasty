@@ -1,4 +1,4 @@
-# Parity mode (5.1.1)
+# Parity mode (5.2.0)
 
 Companion to `SKILL.md` mode E. The scripts are `scripts/parity.mjs` and `scripts/awwwards.mjs`;
 captured winners stay in `references/winners/` (study material, never shipped).
@@ -10,8 +10,8 @@ There are two honest ways to make a page that looks like the winner, and they ar
 
 | | what it is | score | when |
 |---|---|---|---|
-| **copy** (`mirror`) | the real page, kept locally with its own files: markup, fonts, photos, motion | 90–98 | the user wants it to look exactly like the winner, and it is for study or a private copy |
-| **rebuild** (`capture` → `guide` → build) | the measured frame, colour and type, with new art and new words | 70–80 | the user wants their own site in that language |
+| **copy** (`mirror`) | the real page, kept locally with its own files: markup, fonts, photos, motion | 90+ | the user wants it to look exactly like the winner, and it is for study or a private copy |
+| **rebuild** (`capture` → `guide` → build) | the measured frame, colour and type, with new art and new words | 70–85 | the user wants their own site in that language |
 
 Say which one you are doing before you start. A rebuild is not a copy, and calling it one is a lie.
 
@@ -27,30 +27,52 @@ node scripts/parity.mjs score <slug> <page.html>  # band-by-band pixel score; PA
 ```
 
 `score` compares the whole page, not one fold: 720px wide, in 400px bands, so a build cannot pass by
-getting the first screen right. The fix list names the worst bands, the reference's ground colour, its
-ink share and the sections that sit there. Fix the top row, score again, repeat until the number clears
-the target.
+getting the first screen right. Each band blends colour error with **ink overlap** — the Dice
+overlap of the two ink masks, each read against its own band's ground — and the overlap takes up to
+75% of the band score once the band holds 3% ink. A band that is blank where the reference has a
+headline therefore scores low even though most of its pixels are white; before this, an MAE-only
+score gave 91 to a page whose headline font had not loaded.
+
+Colours are read from the pixels of the full-page shot, not from CSS: an overlay or a background
+image lies, pixels do not. If the headline is baked as an image, the spec says so (`displayIsImage`),
+`guide` prints it, and the type axis compares only font families. The fix list names the worst
+bands, the reference's ground colour, its ink share and the sections that sit there. Fix the top
+row, score again, repeat until the number clears the target.
 
 ### The ceiling is decided before the build
 
 Pixels are 62% of the score. That makes one thing true, and it is the most useful thing this mode
-says: **a page cannot reach 92 without the reference's own artwork.** Measured on 21 Dec 2026:
+says: **a page cannot reach 92 without the reference's own artwork.** Measured on 22 Dec 2026:
 
 | build | target | score | pixels | palette | why |
 |---|---|---|---|---|---|
-| `fladda` (deck-built, F31 place layer) | baseline.agency | **19** | 1 | 83 | a good page, nothing like the reference |
-| `parity/quynh-folio` (layout rebuilt from `guide`) | quynh.moe | **69** | 54 | 99 | every box, colour and rhythm matched; the illustration is an original stand-in |
-| `clones/quynh-folio` (`parity mirror`) | quynh.moe | **98** | 96 | 100 | the real page and its files, served locally |
+| `parity/_blank` (empty white page, height matched) | signal-a.studio | **51** | 36 | 88 | nothing on the page; only its white ground and height feed palette and rhythm. The axes show it: pixels 36, type 0 |
+| `parity/signal-a-studio` (layout rebuilt from `guide`) | signal-a.studio | **79** | 66 | 100 | every box, rule and word placed; stand-in typefaces and CSS showreel art. Worst bands: statement 41, footer 37, hero 44 |
+
+The second row is the honest shape of a rebuild: it matches the frame and still falls 13 points short,
+because the reference sets its hero and statement as images and its showreel as video. A blank page
+with the right height can reach 51 — read the axes, not only the total; pixels and type are where a
+real build separates from an empty one.
 
 So state the target before you build, and put it in `BRIEF.md`:
 
-- **Structure parity (~70–80):** same frame, grid, type scale, colour, rhythm, labels. New artwork,
+- **Structure parity (~70–85):** same frame, grid, type scale, colour, rhythm, labels. New artwork,
   new words. This is the honest target for build-it-yourself work, and it is already far beyond the
   deck alone.
 - **Asset parity (92+):** the reference's own photographs, video and type files are used, in a study
-  copy that is never republished. Only this can clear 92 on a page whose subject is an image.
-- **Type parity (92+):** a page whose subject is type and layout — no photograph carrying the frame —
-  can clear 92 with structure alone. Pick these when the point is to prove the build.
+  copy that is never republished. Only this can clear 92 on a page whose subject is an image, a
+  headline baked as an image, or a film.
+- **Type parity (92+):** a page whose subject is type and layout set as live text — no photograph or
+  headline image carrying the frame — can clear 92 with structure alone. Pick these when the point
+  is to prove the build.
+
+### What the score cannot tell you
+
+It reads one 1440px-wide render at one moment against this one reference. It cannot judge craft,
+motion, sound, mobile, accessibility, or whether the page is any good on its own; a page with its own
+strong art direction will score low here, and for parity that is the correct answer, not a verdict on
+the page. And 92 on a page like signal-a.studio cannot be reached by better CSS — the artwork itself
+is the remaining gap. Say that in the answer instead of grinding the layout.
 
 ### Rules
 

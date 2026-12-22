@@ -30,6 +30,9 @@ export function serveDir(root, onRequest) {
       const h = saved[rel.replace(/^\/+/, '')] || {};
       res.setHeader('Content-Type', h.type || MIME[path.extname(f).toLowerCase()] || 'application/octet-stream');
       if (h.enc) res.setHeader('Content-Encoding', h.enc);
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      // a known length keeps font loaders and media happy; piped chunks alone can read as an error
+      res.setHeader('Content-Length', fs.statSync(f).size);
       fs.createReadStream(f).pipe(res);
     });
     srv.listen(0, '127.0.0.1', () => resolve({ server: srv, port: srv.address().port }));
