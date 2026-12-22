@@ -420,7 +420,7 @@ function boot() {
   const POST = locs(postP, ['uTex', 'uBloom', 'uRes', 'uTime', 'uAmount']);
 
   const fullQ = buffer([-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1]);
-  const glowQ = buffer([-1, -1, 0, 1, 1, -1, 1, 0, 1, 1, 1, 0, -1, -1, 0, 1, 1, 1, 1, 0, -1, 1, 0, 0]);
+  const glowQ = buffer([-1, -1, 0, 1, 1, -1, 1, 1, 1, 1, 1, 0, -1, -1, 0, 1, 1, 1, 1, 0, -1, 1, 0, 0]);
   const glowBuf = gl.createBuffer();
 
   const ringG = torus(1.15, 0.055, 128, 18);
@@ -450,7 +450,7 @@ function boot() {
     gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
     const depth = gl.createRenderbuffer();
-    gl.bindFramebuffer(gl.RENDERBUFFER, depth);
+    gl.bindRenderbuffer(gl.RENDERBUFFER, depth);
     gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, w, h);
     gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depth);
     const st = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
@@ -922,6 +922,9 @@ function boot() {
 
   function announce() {
     const i = Math.round(state.target);
+    // the station is kept in the address: #2 opens on the second station
+    const hkey = '#' + String(i + 1);
+    if (location.hash !== hkey && history.replaceState) history.replaceState(null, '', hkey);
     const pct = state.target / (STATIONS.length - 1);
     fillEl.style.strokeDashoffset = `${R * (1 - Math.max(0.02, pct))}`;
     needleEl.style.transform = `rotate(${pct * 360}deg)`;
@@ -999,8 +1002,21 @@ function boot() {
   });
 
   // ------------------------------------------------------------------- start
+  // read the station back from the address; a bad hash leaves the opening station
+  function stationFromHash() {
+    const raw = (location.hash || '').replace('#', '');
+    if (!/^[1-4]$/.test(raw)) return null;
+    return Number(raw) - 1;
+  }
   const params = new URLSearchParams(location.search);
-  if (params.has('station')) setTarget(Number(params.get('station')));
+  const openedStation = stationFromHash();
+  if (openedStation !== null) setTarget(openedStation);
+  else if (params.has('station')) setTarget(Number(params.get('station')));
+  addEventListener('hashchange', () => {
+    const v = stationFromHash();
+    if (v !== null) setTarget(v);
+    announce();   // a bad hash is written back as the station on screen
+  });
   announce();
 
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1017,7 +1033,7 @@ function boot() {
   }
 
   // for our own tests only; the page does not depend on it
-  window.__room = { state, setTarget, get dial() { return state.target; }, get scene() { return scene; }, gl };
+  window.__room = { state, setTarget, get dial() { return state.target; }, get scene() { return scene; }, get hash() { return location.hash; }, gl };
 }
 
 if (gl) boot();

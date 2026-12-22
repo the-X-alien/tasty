@@ -16,8 +16,11 @@ assets/fonts/   Geist + Geist Mono woff2, bundled (never a CDN)
 ```
 node ../../scripts/serve.mjs .. --port 3000
 # open http://127.0.0.1:3000/room-complete/
-# ?station=2 jumps to a station; ?raw=1 skips the post chain (debug)
+# #2 opens on the second station (?station=2 also works); ?raw=1 skips the post chain (debug)
 ```
+
+The station you are on is kept in the address (`#1`–`#4`), so a reload or a shared link opens on
+the same room.
 
 ## What each part does
 
@@ -39,8 +42,8 @@ Copy the folder, replace the four stations' words and drawn panels, keep the axi
 the dial. Then run the gate:
 
 ```
-node scripts/tasty.mjs check room-complete/index.html
+node ../../scripts/tasty.mjs check room-complete/index.html
 ```
 
-Read `../active-theory.md` before you change the camera. The numbers there are the reason this page
+Read `../active-theory.md` before you change the camera. The numbers there are why this page
 feels calm; a 60° field of view and a 0.4 ease will make it feel cheap.

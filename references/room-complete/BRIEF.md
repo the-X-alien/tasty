@@ -21,6 +21,10 @@ it with the arrow keys. `data-tasty="structure"` and `data-manip="turn"` sit on 
 **Structure:** `one-path` — the visitor reaches every station by moving one value, and the camera
 does the walking. Remove the dial and the rooms become slides.
 
+**Address:** the station is kept in the hash (`#1`–`#4`), written when it changes and read back on
+load and on `hashchange`. A hash outside 1–4 falls back to the station on screen, and the address is
+rewritten to it. `?station=N` still works when there is no hash.
+
 **Motion:** camera eased at 0.075 per frame, pointer lean 0.30–0.55 units, idle wobble 0.05–0.11.
 Reduced motion keeps the rooms but stops the lean and the breathe.
 
