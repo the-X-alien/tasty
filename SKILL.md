@@ -494,13 +494,19 @@ Prose (`copy`, separate command): `copy` finds stock phrases, repeated sentence 
 `Lorem ipsum`, exclamation marks and long business words. Screenshots written by `check --render` and
 `shot`: `<name>-fold.png`, `<name>-desktop.png`, `<name>-mobile-fold.png`, `<name>-mobile.png`.
 
-## Parity mode (5.1.1)
+## Parity mode (5.3.0)
 
 Deeper guide: `references/parity.md` — the copy/rebuild difference, the loop, the ceiling decided
-before the build, and the eight rules. In short: a **copy** (`parity mirror`) keeps the winner's own
+before the build, and the nine rules. In short: a **copy** (`parity mirror`) keeps the winner's own
 files and scores 90–98; a **rebuild** (`capture` → `guide` → build) matches the measured frame with
-new art and new words and scores 70–80; the number goes into the answer. `score` compares the whole
-page in 720px-wide, 400px bands — fix the worst band, score again.
+new words and original art and scores 70–90; the number goes into the answer. `score` compares the
+whole page in 720px-wide, 400px bands — fix the worst band, score again.
+
+**Artwork in the blueprint.** When `guide` prints `ARTWORK TO DRAW` or `display is an image`, the
+reference puts a picture or film where a rebuild has no photo. Do not leave a grey box or a typed
+line: draw an original graphic in code at the measured box — SVG/canvas type and shapes, or a
+generated still — and place it there. `score` reads rendered pixels, so drawn ink counts the same as
+a photo, and its `artwork` row shows the dark share in each box. Never paste the reference image.
 
 ## Files
 
@@ -527,7 +533,7 @@ page in 720px-wide, 400px bands — fix the worst band, score again.
 - `references/moves.md` — reference, copyfix, bolder, quieter, typeset, polish, critique, audit, harden
 - `references/stage-guide.md` — the one-thread page and the stage page in full: five things that make the pattern work, the fourteen rules, what to refuse
 - `references/checks.md` — the gate lists (`F1`–`F31`, `R1`–`R17`), hard-won notes from testing, troubleshooting `check --render`
-- `references/parity.md` — parity mode in full: copy vs rebuild, the loop, the ceiling, the eight rules
+- `references/parity.md` — parity mode in full: copy vs rebuild, the loop, the ceiling, the nine rules
 - `references/industries.md` — site type → cliché to refuse, material that is yours, structure
 - `references/library.md` — how to board three references and steal a mechanism, not a skin
 - `references/awwwards.md` — the study of award winners: twelve mechanisms, landmark sites, what wins and what dates
