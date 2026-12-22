@@ -470,7 +470,7 @@ body.hovering .c-ring {
   border-color: var(--accent);
 }
 
-/* no WebGL: the words stand in for the stage, as a plain readable page */
+/* ── the reader without scripts ───────────────────────────── */
 .script { position: relative; z-index: 1; max-width: 70ch; margin: 0 auto; padding: 18vh var(--gutter); background: var(--bg); }
 .script article + article { margin-top: 40px; }
 .script h2 { font-size: 22px; font-weight: 400; margin-bottom: 8px; }
