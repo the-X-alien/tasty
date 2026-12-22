@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// lint-stage — the bugs that turn a stage black, checked before a browser is opened.
+// lint-stage — the three bugs that turn a stage black, checked before a browser is opened.
 //
 //   node scripts/lint-stage.mjs <page-folder> [more folders...]
 //
@@ -11,6 +11,8 @@
 //    words stay clipped or display:none. A fallback you cannot see is not a fallback.
 // 5. words hidden with scripting off: a hard class="js" on <html> (the script never adds it, so a
 //    visitor without scripts never loses it), or a bare .script { } rule that hides the words.
+// 6. a stage page that prints blank: .script is clipped under .js and no @media print block puts
+//    the words back as plain text on paper.
 //
 // Exit code 1 on any finding.
 import fs from 'node:fs';
@@ -81,6 +83,19 @@ for (const root of roots) {
           console.log(`FAIL ${root}: a bare .script rule hides the words (${m[2].trim().split(/\n/)[0]}...). Keep .script readable by default and hide it only under .js .script.`);
           bad++;
         }
+      }
+    }
+  }
+  if (fs.existsSync(root) && fs.statSync(root).isDirectory()) {
+    const cssFile = path.join(root, 'style.css');
+    if (fs.existsSync(cssFile)) {
+      const css = fs.readFileSync(cssFile, 'utf8');
+      const clipped = /\.js\s+\.script\s*\{[^}]*(clip-path|left:\s*-\d|display:\s*none)/.test(css);
+      const pr = css.match(/@media\s+print\s*\{([\s\S]*?)\n\}/);
+      const shows = pr && /\.script\s*\{[^}]*(position:\s*static|clip-path:\s*none|display:\s*block)/.test(pr[1]);
+      if (clipped && !shows) {
+        console.log(`FAIL ${root}: .js hides .script and there is no @media print block that puts the words back. On paper the page is blank.`);
+        bad++;
       }
     }
   }
