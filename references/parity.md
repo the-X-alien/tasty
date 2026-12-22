@@ -1,6 +1,7 @@
 # Parity mode (5.4.0)
 
-Companion to `SKILL.md` mode E. The scripts are `scripts/parity.mjs` and `scripts/awwwards.mjs`;
+Companion to `SKILL.md` mode E. The scripts are `scripts/parity.mjs`, `scripts/parity-score.mjs`
+(its scorer, split out so each file stays small enough to ship whole) and `scripts/awwwards.mjs`;
 captured winners stay in `references/winners/` (study material, never shipped).
 
 Parity is the answer to "why does this not look like the real thing?". It replaces opinion with a
