@@ -1,3 +1,20 @@
+## 6.13.0 — a quick start for the person asking, and a café on a date spine
+
+- **README quick start.** The README now opens with one plain page for the person who asks
+  for a site, not for the agent: how to ask (the job, the facts, the look), what comes back, and
+  what the skill refuses. Short sentences, no jargon. The old guide follows below.
+- **Two gaps from the cold build.** Flow step 3 listed no place to record the structure and its
+  verb, and step 6 never sent a canvas page to the `.script` words. Step 3 now has a **Structure
+  and control** line and step 6 has **Words in the DOM** (2.9, rules 9–14).
+- **`references/mend-complete/`** — a thirteenth small page, built cold from the fixed text after
+  the deal dealt CARD 1 (Risograph Sheet, combo `h3qla`). Structure `time-spine`, verb **scrub**:
+  a real range rail steps six demo repair Saturdays, one framed one-screen page, a date spine,
+  two off-register riso dot screens on canvas, the date in the address (`#3`), words in `.script`,
+  a print block and a reduced-motion frame. Gate: **0 FAIL, 0 WARN, 1 NOTE, 30 PASS**; lint
+  **PASS**. Checked in a browser: `#3` opens 20 Mar, bad `#9` is written back, rail to 6 gives
+  `#6` 19 Jun, no scroll at 1280×900 or 390×844, no sideways overflow.
+- Version 6.13.0.
+
 ## 6.12.0 — read it cold, fix every guess, build one page from the fixed text
 
 - **A cold read of SKILL.md found seven places to guess.** Sections printed in the wrong order
