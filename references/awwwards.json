@@ -1,0 +1,1772 @@
+{
+  "source": "https://www.awwwards.com/websites/sites_of_the_day/",
+  "updated": "2026-12-21T20:22:11.172Z",
+  "count": 93,
+  "winners": [
+    {
+      "slug": "autopilot",
+      "title": "Autopilot",
+      "site": "https://launch.joinautopilot.com",
+      "date": "2026-12-21",
+      "tags": [
+        "E-Commerce",
+        "Institutions",
+        "Technology",
+        "Animation",
+        "WebGL",
+        "360",
+        "Data Visualization",
+        "Three.js",
+        "3D",
+        "Webflow"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/10/6ae1b551f14ed836963350.jpg"
+    },
+    {
+      "slug": "baseline-studio",
+      "title": "Baseline Studio",
+      "site": "https://www.baseline.agency/",
+      "date": "2026-12-20",
+      "tags": [
+        "Design Agencies",
+        "Web & Interactive",
+        "Graphic design",
+        "Typography",
+        "Video",
+        "Photography",
+        "Storytelling",
+        "GSAP",
+        "Microinteractions",
+        "Figma",
+        "Next.js"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/10/6ada1ce6bb27d476961761.png"
+    },
+    {
+      "slug": "dwell-a-new-way-home",
+      "title": "Dwell | A new way home",
+      "site": "https://dwell.au/",
+      "date": "2026-12-19",
+      "tags": [
+        "Architecture",
+        "Business & Corporate",
+        "Animation",
+        "WebGL",
+        "Illustration",
+        "Photo & Video",
+        "About Page",
+        "Microinteractions",
+        "Footer Design",
+        "Startups",
+        "Figma",
+        "Typescript"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/10/6adb1509a5354895397209.jpg"
+    },
+    {
+      "slug": "booleansequence",
+      "title": "booleanSequence",
+      "site": "https://booleansequence.niceunderground.xyz/",
+      "date": "2026-12-18",
+      "tags": [
+        "Art & Illustration",
+        "Web & Interactive",
+        "Animation",
+        "HTML5",
+        "Minimal",
+        "Single page",
+        "Typography",
+        "Experimental",
+        "GSAP",
+        "Microinteractions",
+        "Project Page",
+        "Canvas API"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/10/6ade40d347328195862991.jpg"
+    },
+    {
+      "slug": "quynh-folio",
+      "title": "Quynh Folio",
+      "site": "https://quynh.moe/",
+      "date": "2026-12-17",
+      "tags": [
+        "Design Agencies",
+        "Web & Interactive",
+        "Horizontal Layout",
+        "Minimal",
+        "Portfolio",
+        "Scrolling",
+        "GSAP",
+        "About Page",
+        "404 pages",
+        "Lottie",
+        "Vite"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/10/6acf3da8980d2212791379.png"
+    },
+    {
+      "slug": "no-mercy-michel",
+      "title": "No Mercy Michel",
+      "site": "https://no.merci-michel.com",
+      "date": "2026-12-16",
+      "tags": [
+        "Design Agencies",
+        "Games & Entertainment",
+        "Web & Interactive",
+        "Animation",
+        "Colorful",
+        "WebGL",
+        "Three.js",
+        "3D"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/10/6ad9d61a88793895583115.jpg"
+    },
+    {
+      "slug": "the-content-architecture",
+      "title": "The Content Architecture",
+      "site": "https://www.contentarchitecture.dev/",
+      "date": "2026-12-15",
+      "tags": [
+        "Technology",
+        "Web & Interactive",
+        "Animation",
+        "Clean",
+        "Scrolling",
+        "WebGL",
+        "Transitions",
+        "Interaction Design",
+        "Next.js",
+        "Sanity"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/10/6acff65ca13bf505322706.png"
+    },
+    {
+      "slug": "yogi-suria-one-thread",
+      "title": "Yogi Suria — One Thread",
+      "site": "https://ysuriadesign.co/",
+      "date": "2026-12-14",
+      "tags": [
+        "Design Agencies",
+        "Web & Interactive",
+        "Portfolio",
+        "Scrolling",
+        "WebGL",
+        "Experimental",
+        "Sound-Audio",
+        "Storytelling",
+        "Three.js",
+        "GLSL",
+        "3D",
+        "Interaction Design"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/10/6ad10ea1e774c731542170.jpg"
+    },
+    {
+      "slug": "fine-acts",
+      "title": "Fine Acts",
+      "site": "https://fineacts.co/",
+      "date": "2026-12-13",
+      "tags": [
+        "Art & Illustration",
+        "Culture & Education",
+        "Wordpress",
+        "Colorful",
+        "Graphic design",
+        "Portfolio",
+        "After Effects",
+        "Figma",
+        "Social responsibility"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/10/6ad5db1aad668403932168.png"
+    },
+    {
+      "slug": "ethiack",
+      "title": "Ethiack",
+      "site": "https://ethiack.com/",
+      "date": "2026-12-12",
+      "tags": [
+        "Business & Corporate",
+        "Promotional",
+        "Technology",
+        "Typography",
+        "WebGL",
+        "Storytelling",
+        "404 pages",
+        "Nuxt.js",
+        "Sanity"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/10/6ad621912bf6a571443881.jpg"
+    },
+    {
+      "slug": "yehor-herasymenko-26",
+      "title": "Yehor Herasymenko '26",
+      "site": "https://herasymenkox.com/",
+      "date": "2026-12-11",
+      "tags": [
+        "Design Agencies",
+        "Promotional",
+        "Web & Interactive",
+        "Clean",
+        "Portfolio",
+        "Typography",
+        "WebGL",
+        "Gallery",
+        "GSAP",
+        "Three.js",
+        "About Page",
+        "Microinteractions"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/10/6ad7536ac33ae426369435.png"
+    },
+    {
+      "slug": "monument",
+      "title": "Monument",
+      "site": "https://monument.tv/",
+      "date": "2026-12-10",
+      "tags": [
+        "Culture & Education",
+        "Film & TV",
+        "Animation",
+        "Wordpress",
+        "Colorful",
+        "Graphic design",
+        "Typography",
+        "Experimental",
+        "GSAP",
+        "UI design"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/10/6acf4c09dbb80829083894.png"
+    },
+    {
+      "slug": "griflan-labs",
+      "title": "Griflan Labs",
+      "site": "https://labs.griflan.com/",
+      "date": "2026-12-09",
+      "tags": [
+        "Design Agencies",
+        "Promotional",
+        "Animation",
+        "Portfolio",
+        "Unusual Navigation",
+        "WebGL",
+        "Experimental",
+        "DatoCMS"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/10/6acf76be2f7f7264375739.jpg"
+    },
+    {
+      "slug": "continuance",
+      "title": "Continuance",
+      "site": "https://continuance.ai/",
+      "date": "2026-12-08",
+      "tags": [
+        "Promotional",
+        "Web & Interactive",
+        "Animation",
+        "WebGL",
+        "Transitions",
+        "Experimental",
+        "Storytelling",
+        "Three.js",
+        "3D",
+        "Gestures / Interaction",
+        "Next.js"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/10/6ae3676fd84ea033783765.jpg"
+    },
+    {
+      "slug": "premotio",
+      "title": "premotio",
+      "site": "https://premotio.com/",
+      "date": "2026-12-07",
+      "tags": [
+        "Technology",
+        "Web & Interactive",
+        "Animation",
+        "Storytelling",
+        "GSAP",
+        "Three.js",
+        "Filters and Effects",
+        "Startups",
+        "Nuxt.js"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/10/6ad604f94b29f341656672.jpg"
+    },
+    {
+      "slug": "monet-100",
+      "title": "Monet 100",
+      "site": "https://100yearsmonet.com",
+      "date": "2026-12-06",
+      "tags": [
+        "Art & Illustration",
+        "Culture & Education",
+        "Music & Sound",
+        "Animation",
+        "WebGL",
+        "GSAP",
+        "Three.js",
+        "3D",
+        "Interaction Design"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/10/6acfa75596d95544901222.jpg"
+    },
+    {
+      "slug": "pda-architecture",
+      "title": "PDA Architecture",
+      "site": "https://pda.archi/en",
+      "date": "2026-12-05",
+      "tags": [
+        "Architecture",
+        "Clean",
+        "Portfolio",
+        "Gallery",
+        "Copy design",
+        "Photo & Video",
+        "After Effects",
+        "Figma",
+        "Sanity"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/10/6accd5a83202d399397219.jpg"
+    },
+    {
+      "slug": "garcy-studio",
+      "title": "Garcy Studio",
+      "site": "https://www.garcy.studio/",
+      "date": "2026-12-04",
+      "tags": [
+        "Design Agencies",
+        "Web & Interactive",
+        "Animation",
+        "CSS",
+        "HTML5",
+        "Experimental",
+        "Responsive",
+        "Sound-Audio",
+        "Storytelling",
+        "3D",
+        "Microinteractions",
+        "Javascript"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/10/6ac9fc7e45563621023063.png"
+    },
+    {
+      "slug": "kiss-branding",
+      "title": "Kiss Branding",
+      "site": "https://kissbranding.co.uk/",
+      "date": "2026-12-03",
+      "tags": [
+        "Business & Corporate",
+        "Design Agencies",
+        "Big Background Images",
+        "Wordpress",
+        "SVG",
+        "Unusual Navigation",
+        "Video",
+        "GSAP",
+        "Gestures / Interaction",
+        "Startups"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/10/6acd1ae972498004770554.jpg"
+    },
+    {
+      "slug": "casa-momo",
+      "title": "Casa Momo",
+      "site": "https://www.casamomo.at/",
+      "date": "2026-12-02",
+      "tags": [
+        "Hotel / Restaurant",
+        "Animation",
+        "Minimal",
+        "Parallax",
+        "Typography",
+        "Real Estate",
+        "Figma",
+        "Adobe Photoshop",
+        "Framer"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/10/6ace4642b9cc7142819411.png"
+    },
+    {
+      "slug": "daddy-yankee",
+      "title": "Daddy Yankee",
+      "site": "https://daddyyankee.com/",
+      "date": "2026-12-01",
+      "tags": [
+        "Music & Sound",
+        "Web & Interactive",
+        "Animation",
+        "Parallax",
+        "Responsive",
+        "Sound-Audio",
+        "Storytelling",
+        "Interaction Design",
+        "Webflow",
+        "Javascript",
+        "Figma"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/10/6ac8e952835ae914692007.png"
+    },
+    {
+      "slug": "chande-bootcamp-2026",
+      "title": "Chande Bootcamp 2026",
+      "site": "http://chandebootcamp.com/",
+      "date": "2026-11-30",
+      "tags": [
+        "Art & Illustration",
+        "Events",
+        "Web & Interactive",
+        "Colorful",
+        "Fullscreen",
+        "WebGL",
+        "Illustration",
+        "Gallery",
+        "Header Design",
+        "Footer Design"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/10/6ad09c2c7a290336913388.png"
+    },
+    {
+      "slug": "arcs-portfolio",
+      "title": "Arc's Portfolio",
+      "site": "https://www.arcmarumo.com/",
+      "date": "2026-11-29",
+      "tags": [
+        "Web & Interactive",
+        "Scrolling",
+        "Experimental",
+        "Gallery",
+        "Three.js",
+        "React",
+        "3D",
+        "Filters and Effects",
+        "Interaction Design",
+        "404 pages",
+        "Figma"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/10/6ac3773cb81cf188519767.jpg"
+    },
+    {
+      "slug": "where-opportunity-takes-root",
+      "title": "Where Opportunity Takes Root",
+      "site": "https://opportunity.waltonfamilyfoundation.org/",
+      "date": "2026-11-28",
+      "tags": [
+        "Business & Corporate",
+        "Culture & Education",
+        "Scrolling",
+        "Transitions",
+        "Data Visualization",
+        "Gallery",
+        "Storytelling",
+        "Microinteractions",
+        "Figma",
+        "Social responsibility"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/10/6ac456ad8beeb834609980.png"
+    },
+    {
+      "slug": "pragen-hatlen",
+      "title": "Prägen Hätlen",
+      "site": "https://www.pragenhatlen.com/",
+      "date": "2026-11-27",
+      "tags": [
+        "Technology",
+        "Web & Interactive",
+        "Animation",
+        "Scrolling",
+        "Transitions",
+        "360",
+        "Storytelling",
+        "GSAP",
+        "3D",
+        "Figma",
+        "Cinema 4D",
+        "Luxury"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/10/6ac3b787ab684100820740.jpg"
+    },
+    {
+      "slug": "huxley-saga",
+      "title": "Huxley Saga",
+      "site": "https://www.huxleysaga.com/",
+      "date": "2026-11-26",
+      "tags": [
+        "Art & Illustration",
+        "Film & TV",
+        "Games & Entertainment",
+        "Graphic design",
+        "Typography",
+        "WebGL",
+        "GSAP",
+        "Filters and Effects",
+        "Vue.js"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/10/6ac4239351de3833681170.png"
+    },
+    {
+      "slug": "polpharma-biologics",
+      "title": "Polpharma Biologics",
+      "site": "https://www.polpharmabiologics.com/",
+      "date": "2026-11-25",
+      "tags": [
+        "Business & Corporate",
+        "Promotional",
+        "Technology",
+        "Animation",
+        "CSS",
+        "Parallax",
+        "Scrolling",
+        "Storytelling",
+        "Photo & Video",
+        "BARBA.js",
+        "Webflow"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/10/6ac3955504e91069999337.jpg"
+    },
+    {
+      "slug": "two26-studio",
+      "title": "Two26 Studio",
+      "site": "https://two26.studio/",
+      "date": "2026-11-24",
+      "tags": [
+        "Art & Illustration",
+        "Design Agencies",
+        "Web & Interactive",
+        "Animation",
+        "Colorful",
+        "Portfolio",
+        "Scrolling",
+        "Illustration",
+        "GSAP",
+        "React",
+        "UI design",
+        "Webflow"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/10/6ac4cd30dcb2c180481361.jpg"
+    },
+    {
+      "slug": "la-boite-a-slide",
+      "title": "La boite à slides",
+      "site": "https://laboiteaslides.fr/",
+      "date": "2026-11-23",
+      "tags": [
+        "Business & Corporate",
+        "Design Agencies",
+        "Web & Interactive",
+        "Animation",
+        "Portfolio",
+        "GSAP",
+        "Three.js",
+        "3D",
+        "Nuxt.js"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/10/6ac3a61da6c1a818669397.png"
+    },
+    {
+      "slug": "artemii-lebedev-1",
+      "title": "Artemii Lebedev",
+      "site": "https://artemiilebedev.com",
+      "date": "2026-11-22",
+      "tags": [
+        "Other",
+        "Technology",
+        "Web & Interactive",
+        "Animation",
+        "Typography",
+        "GSAP",
+        "Interaction Design",
+        "Photo & Video",
+        "UI design",
+        "Webflow",
+        "Javascript"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/09/6abbce65493c2819140035.jpg"
+    },
+    {
+      "slug": "night-drive-racing-game",
+      "title": "Night Drive Racing Game",
+      "site": "https://www.threejspunk.com/",
+      "date": "2026-11-21",
+      "tags": [
+        "Games & Entertainment",
+        "WebGL",
+        "Sound-Audio",
+        "GSAP",
+        "Three.js",
+        "3D",
+        "Filters and Effects"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/09/6abbd731284f6515683857.jpg"
+    },
+    {
+      "slug": "197-historias-ilustradas",
+      "title": "197 Historias Ilustradas",
+      "site": "https://www.197historiasilustradas.com/",
+      "date": "2026-11-20",
+      "tags": [
+        "Art & Illustration",
+        "Culture & Education",
+        "Animation",
+        "Clean",
+        "Illustration",
+        "Storytelling",
+        "GSAP",
+        "Three.js",
+        "Next.js",
+        "Social responsibility"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/09/6aa1a57b078aa657765170.png"
+    },
+    {
+      "slug": "carter-ogunsola",
+      "title": "Carter Ogunsola",
+      "site": "https://carterogunsola.com",
+      "tags": [
+        "Design Agencies",
+        "Web & Interactive",
+        "Animation",
+        "Portfolio",
+        "Typography",
+        "WebGL",
+        "Transitions",
+        "Experimental",
+        "GSAP",
+        "3D",
+        "Gestures / Interaction",
+        "Astro"
+      ],
+      "date": "2026-11-19",
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/10/6ac2bc0e40334276668049.jpg"
+    },
+    {
+      "slug": "psp-production",
+      "title": "PSP Production",
+      "site": "https://productionportugal.com/",
+      "date": "2026-11-18",
+      "tags": [
+        "Business & Corporate",
+        "Film & TV",
+        "jQuery",
+        "Parallax",
+        "Portfolio",
+        "Photography",
+        "Gallery",
+        "GSAP",
+        "Photo & Video",
+        "Microinteractions",
+        "404 pages",
+        "Webflow"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/10/6ac610277c0e9964016706.jpg"
+    },
+    {
+      "slug": "sweet-tape",
+      "title": "Sweet Tape",
+      "site": "https://sweet-tape.com/",
+      "date": "2026-11-17",
+      "tags": [
+        "Business & Corporate",
+        "Web & Interactive",
+        "Animation",
+        "Typography",
+        "WebGL",
+        "Storytelling",
+        "GSAP",
+        "3D",
+        "UI design",
+        "Microinteractions",
+        "Figma"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/09/6abcd26414b0a515009810.jpg"
+    },
+    {
+      "slug": "bulletproof",
+      "title": "Bulletproof",
+      "site": "https://www.wearebulletproof.com/",
+      "date": "2026-11-16",
+      "tags": [
+        "Business & Corporate",
+        "Design Agencies",
+        "Gallery",
+        "Storytelling",
+        "GSAP",
+        "UI design",
+        "BARBA.js",
+        "Webflow"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/09/6abba11c9296a681844638.jpg"
+    },
+    {
+      "slug": "santal",
+      "title": "SANTAL",
+      "site": "https://santalarch.com",
+      "date": "2026-11-15",
+      "tags": [
+        "Architecture",
+        "Infinite Scroll",
+        "Scrolling",
+        "WebGL",
+        "Storytelling",
+        "GSAP",
+        "3D",
+        "Content architecture",
+        "Interaction Design",
+        "Blender",
+        "Luxury"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/09/6ab1e9b49c123112947598.png"
+    },
+    {
+      "slug": "preymaker",
+      "title": "Preymaker",
+      "site": "https://preymaker.com/",
+      "date": "2026-11-14",
+      "tags": [
+        "Design Agencies",
+        "Film & TV",
+        "Technology",
+        "Portfolio",
+        "WebGL",
+        "React",
+        "Photo & Video",
+        "UI design",
+        "Sanity"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/09/6ab13a392cc6b094293023.png"
+    },
+    {
+      "slug": "delta-cafes",
+      "title": "Delta Cafés",
+      "site": "https://deltacafes.com/en",
+      "date": "2026-11-13",
+      "tags": [
+        "Food & Drink",
+        "Music & Sound",
+        "Promotional",
+        "Storytelling",
+        "Photo & Video",
+        "404 pages",
+        "Vue.js",
+        "Sanity",
+        "Blender"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/09/6aba4799e2814987403946.jpg"
+    },
+    {
+      "slug": "auge-experience",
+      "title": "AUGE Experience",
+      "site": "https://auge-xp.com/",
+      "date": "2026-11-12",
+      "tags": [
+        "Business & Corporate",
+        "Design Agencies",
+        "Web & Interactive",
+        "Animation",
+        "Fullscreen",
+        "Portfolio",
+        "Filters and Effects",
+        "Photo & Video",
+        "Microinteractions",
+        "Prismic",
+        "Javascript",
+        "Next.js"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/09/6ab695ee12e89641139763.jpg"
+    },
+    {
+      "slug": "cyera-ai-guardian",
+      "title": "Cyera AI Guardian",
+      "site": "https://secure-the-unknown.cyera.com/",
+      "date": "2026-11-11",
+      "tags": [
+        "Business & Corporate",
+        "Web & Interactive",
+        "WebGL",
+        "UI design",
+        "Startups"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/09/6ab46da86e036198149047.png"
+    },
+    {
+      "slug": "creative-reference-library",
+      "title": "Creative Reference Library",
+      "site": "https://crl-2026.webflow.io/",
+      "date": "2026-11-10",
+      "tags": [
+        "Art & Illustration",
+        "Culture & Education",
+        "Web & Interactive",
+        "Animation",
+        "Typography",
+        "WebGL",
+        "Gallery",
+        "GSAP",
+        "UI design",
+        "Webflow"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/09/6ab4a45ed1eae579756505.png"
+    },
+    {
+      "slug": "zirka-interceptor",
+      "title": "ZIRKA Interceptor",
+      "site": "https://www.zrk.technology/",
+      "date": "2026-11-09",
+      "tags": [
+        "Other",
+        "Technology",
+        "Web & Interactive",
+        "Animation",
+        "3D",
+        "Interaction Design",
+        "Microinteractions",
+        "Webflow",
+        "After Effects",
+        "Blender"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/09/6aa120efaba15027332213.jpg"
+    },
+    {
+      "slug": "extrafazant",
+      "title": "Extrafazant",
+      "site": "https://www.extrafazant.nl/",
+      "date": "2026-11-08",
+      "tags": [
+        "Design Agencies",
+        "Film & TV",
+        "Typography",
+        "Illustration",
+        "GSAP",
+        "Photo & Video",
+        "Microinteractions",
+        "Contentful",
+        "Webflow"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/09/6aa7fcc33a28e094057489.jpg"
+    },
+    {
+      "slug": "justin-jefferson",
+      "title": "Justin Jefferson",
+      "site": "https://jjettas.com",
+      "date": "2026-11-07",
+      "tags": [
+        "Fashion",
+        "Film & TV",
+        "Sports",
+        "Animation",
+        "Scrolling",
+        "Sound-Audio",
+        "GSAP",
+        "Three.js",
+        "3D",
+        "Gestures / Interaction",
+        "Photo & Video",
+        "Next.js"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/09/6aad95a1585a1398750089.jpg"
+    },
+    {
+      "slug": "viv",
+      "title": "ViV",
+      "site": "https://vivmgmt.com/",
+      "date": "2026-11-06",
+      "tags": [
+        "Design Agencies",
+        "Clean",
+        "Flat Design",
+        "Minimal",
+        "Photography",
+        "Photo & Video",
+        "Figma"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/08/6a85aef725236326579664.jpg"
+    },
+    {
+      "slug": "agrumea-farm",
+      "title": "Agrumea Farm",
+      "site": "https://www.agrumeafarm.it/en",
+      "date": "2026-11-05",
+      "tags": [
+        "Food & Drink",
+        "Promotional",
+        "Animation",
+        "Navigation Menu",
+        "Typography",
+        "GSAP",
+        "Three.js",
+        "3D",
+        "Interaction Design",
+        "Header Design",
+        "Nuxt.js"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/09/6aacf2ed22405670949235.jpg"
+    },
+    {
+      "slug": "grail",
+      "title": "Grail",
+      "site": "https://grail-app.com/",
+      "date": "2026-11-04",
+      "tags": [
+        "Games & Entertainment",
+        "Mobile & Apps",
+        "Promotional",
+        "Scrolling",
+        "Single page",
+        "WebGL",
+        "Storytelling",
+        "3D",
+        "Filters and Effects",
+        "Footer Design",
+        "Matter.js",
+        "Blender"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/09/6a9e800a81046329756959.png"
+    },
+    {
+      "slug": "deepbook",
+      "title": "DeepBook",
+      "site": "https://deepbook-v2-wip.webflow.io/",
+      "date": "2026-11-03",
+      "tags": [
+        "Business & Corporate",
+        "Technology",
+        "Web & Interactive",
+        "Clean",
+        "Graphic design",
+        "Data Visualization",
+        "After Effects",
+        "Figma"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/09/6ab2967aca2c7846610426.png"
+    },
+    {
+      "slug": "grids-1",
+      "title": "Grids",
+      "site": "https://grids03.obys.agency/",
+      "date": "2026-11-02",
+      "tags": [
+        "Culture & Education",
+        "Web & Interactive",
+        "Animation",
+        "Clean",
+        "Typography",
+        "WebGL",
+        "Experimental",
+        "GSAP",
+        "Interaction Design",
+        "Contentful",
+        "Locomotive Scroll"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/09/6aa7d6e36002d509691780.jpg"
+    },
+    {
+      "slug": "dont-look-up-game",
+      "title": "Dont Look up game",
+      "site": "https://www.dontlookup.app/",
+      "date": "2026-11-01",
+      "tags": [
+        "Games & Entertainment",
+        "Web & Interactive",
+        "Animation",
+        "Clean",
+        "Minimal",
+        "Illustration",
+        "Experimental",
+        "Storytelling",
+        "GSAP",
+        "Three.js",
+        "3D",
+        "Vanilla JS"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/09/6a9ed57f51a76420786025.jpg"
+    },
+    {
+      "slug": "mecha",
+      "title": "MECHA",
+      "site": "https://mecha-xyz.webflow.io/",
+      "date": "2026-10-31",
+      "tags": [
+        "Business & Corporate",
+        "Technology",
+        "Animation",
+        "Parallax",
+        "GSAP",
+        "Three.js",
+        "Microinteractions",
+        "Footer Design",
+        "Webflow"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/09/6aa7eda51c421159920632.jpg"
+    },
+    {
+      "slug": "spyker-cars",
+      "title": "Spyker Cars",
+      "site": "https://www.spykercars.com",
+      "date": "2026-10-30",
+      "tags": [
+        "E-Commerce",
+        "Web & Interactive",
+        "Parallax",
+        "Scrolling",
+        "WebGL",
+        "Transitions",
+        "Gallery",
+        "Storytelling",
+        "GSAP",
+        "3D",
+        "Luxury"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/08/6a914a3ee8da2510874104.png"
+    },
+    {
+      "slug": "unbelievably-crap",
+      "title": "Unbelievably Crap",
+      "site": "https://www.unbelievablycrap.com/",
+      "date": "2026-10-29",
+      "tags": [
+        "Web & Interactive",
+        "Clean",
+        "WebGL",
+        "Photography",
+        "Experimental",
+        "Storytelling",
+        "Three.js",
+        "Filters and Effects",
+        "Interaction Design",
+        "UI design",
+        "Footer Design",
+        "BARBA.js"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/09/6aa06aafa4f85878540881.png"
+    },
+    {
+      "slug": "g-colombel-portfolio-2026",
+      "title": "G. Colombel — Portfolio 2026",
+      "site": "https://guillaumecolombel.fr/",
+      "date": "2026-10-28",
+      "tags": [
+        "Promotional",
+        "Web & Interactive",
+        "Animation",
+        "Portfolio",
+        "WebGL",
+        "Experimental",
+        "Gallery",
+        "Sound-Audio",
+        "Three.js",
+        "3D",
+        "About Page",
+        "Javascript"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/09/6ab287b7b1b30467092149.png"
+    },
+    {
+      "slug": "awards-racing",
+      "title": "Awards Racing",
+      "site": "https://awards.racing",
+      "date": "2026-10-27",
+      "tags": [
+        "Games & Entertainment",
+        "Web & Interactive",
+        "Animation",
+        "WebGL",
+        "Transitions",
+        "Experimental",
+        "Three.js",
+        "Filters and Effects",
+        "Nuxt.js"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/09/6a9e9f5bdabf9983024717.png"
+    },
+    {
+      "slug": "a24",
+      "title": "A24",
+      "site": "https://a24.raviklaassens.com/",
+      "date": "2026-10-26",
+      "tags": [
+        "Technology",
+        "Web & Interactive",
+        "Animation",
+        "Clean",
+        "Portfolio",
+        "Experimental",
+        "Gallery",
+        "GSAP",
+        "Three.js",
+        "3D",
+        "UI design",
+        "BARBA.js"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/09/6aa063830971d331326333.png"
+    },
+    {
+      "slug": "forge-automotive",
+      "title": "Forge Automotive",
+      "site": "https://forgeautomotive.co.uk/",
+      "date": "2026-10-25",
+      "tags": [
+        "Business & Corporate",
+        "Other",
+        "Animation",
+        "Infinite Scroll",
+        "Parallax",
+        "Scrolling",
+        "WebGL",
+        "Transitions",
+        "Storytelling",
+        "GSAP",
+        "Next.js",
+        "Luxury"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/09/6a9dd26911421823414798.jpg"
+    },
+    {
+      "slug": "brandon-yasin",
+      "title": "Brandon Yasin",
+      "site": "https://brandonyasin.com",
+      "date": "2026-10-24",
+      "tags": [
+        "Design Agencies",
+        "Web & Interactive",
+        "Animation",
+        "Minimal",
+        "Photographic",
+        "Portfolio",
+        "Typography",
+        "Unusual Navigation",
+        "GSAP",
+        "Nuxt.js",
+        "Sass",
+        "Luxury"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/09/6aa2923a5a36b597378848.jpg"
+    },
+    {
+      "slug": "esr-bespoke",
+      "title": "ESR Bespoke",
+      "site": "https://www.esrbespoke.au/",
+      "date": "2026-10-23",
+      "tags": [
+        "Business & Corporate",
+        "Promotional",
+        "Big Background Images",
+        "Clean",
+        "Footer Design",
+        "After Effects",
+        "Figma",
+        "Sanity",
+        "Luxury"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/09/6a9a15b7a13f0223976250.png"
+    },
+    {
+      "slug": "emotion-agency-1",
+      "title": "Emotion Agency",
+      "site": "https://emotion-agency.com/",
+      "date": "2026-10-22",
+      "tags": [
+        "Design Agencies",
+        "Technology",
+        "Web & Interactive",
+        "Animation",
+        "Portfolio",
+        "Typography",
+        "Transitions",
+        "Sound-Audio",
+        "Storytelling",
+        "GSAP",
+        "Three.js",
+        "Nuxt.js"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/09/6a9ad27402bed148704137.jpg"
+    },
+    {
+      "slug": "ascension-pegassi-r",
+      "title": "Ascension — Pegassi®",
+      "site": "https://ascension.pegassi.be/",
+      "date": "2026-10-21",
+      "tags": [
+        "Music & Sound",
+        "Animation",
+        "GSAP",
+        "Three.js",
+        "3D",
+        "Microinteractions",
+        "Nuxt.js"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/09/6a9bd8fb824ba811507042.jpg"
+    },
+    {
+      "slug": "cartier-le-choeur-des-pierres",
+      "title": "Cartier - Le Chœur des Pierres",
+      "site": "https://www.cartier.com/en-fr/lechoeurdespierres",
+      "date": "2026-10-20",
+      "tags": [
+        "Web & Interactive",
+        "Animation",
+        "Clean",
+        "Colorful",
+        "WebGL",
+        "Luxury"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/09/6a9860ad909a8461187548.png"
+    },
+    {
+      "slug": "format",
+      "title": "FORMAT",
+      "site": "https://format.obys.agency/",
+      "date": "2026-10-19",
+      "tags": [
+        "Culture & Education",
+        "Web & Interactive",
+        "Animation",
+        "Clean",
+        "CSS",
+        "Scrolling",
+        "Typography",
+        "Transitions",
+        "Experimental",
+        "GSAP",
+        "Interaction Design",
+        "Matter.js"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/09/6a9965c9beb49063820691.jpg"
+    },
+    {
+      "slug": "signal-a-studio",
+      "title": "Signal-A Studio",
+      "site": "https://signal-a.studio",
+      "date": "2026-10-18",
+      "tags": [
+        "Design Agencies",
+        "Web & Interactive",
+        "Clean",
+        "Minimal",
+        "Portfolio",
+        "Typography",
+        "Webflow",
+        "Figma"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/01/69761964571b9601514717.jpg"
+    },
+    {
+      "slug": "belgrade-arbor",
+      "title": "Belgrade Arbor",
+      "site": "https://belgradearbor.rs/en",
+      "date": "2026-10-17",
+      "tags": [
+        "Architecture",
+        "Web & Interactive",
+        "Navigation Menu",
+        "Video",
+        "Transitions",
+        "GSAP",
+        "Three.js",
+        "3D",
+        "Real Estate",
+        "Interaction Design",
+        "next.js",
+        "Next.js"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/08/6a71de2018b90440463756.png"
+    },
+    {
+      "slug": "offfforum",
+      "title": "OFFFForum",
+      "site": "https://www.offforum.com/",
+      "date": "2026-10-16",
+      "tags": [
+        "Events",
+        "Animation",
+        "Clean",
+        "Gallery",
+        "GSAP",
+        "About Page",
+        "Nuxt.js",
+        "Netlify"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/09/6a96ee63ba3f3137560669.jpg"
+    },
+    {
+      "slug": "overworld-audio",
+      "title": "Overworld Audio",
+      "site": "https://overworldaudio.com/",
+      "date": "2026-10-15",
+      "tags": [
+        "Games & Entertainment",
+        "Music & Sound",
+        "Animation",
+        "Sound-Audio",
+        "Three.js",
+        "3D",
+        "Nuxt.js",
+        "Sanity"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/08/6a8c557533755369748961.jpg"
+    },
+    {
+      "slug": "huy-phan-vol-2",
+      "title": "Huy Phan Vol.2",
+      "site": "https://huyml.co/",
+      "date": "2026-10-14",
+      "tags": [
+        "Promotional",
+        "Web & Interactive",
+        "Clean",
+        "Portfolio",
+        "Typography",
+        "Illustration",
+        "GSAP",
+        "Three.js",
+        "Filters and Effects",
+        "About Page",
+        "Framer"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/08/6a8c16494e7ac039645572.jpg"
+    },
+    {
+      "slug": "neutomni",
+      "title": "Neutomni",
+      "site": "https://neutomni.com/",
+      "date": "2026-10-13",
+      "tags": [
+        "Design Agencies",
+        "Web & Interactive",
+        "Animation",
+        "Retro",
+        "Scrolling",
+        "Typography",
+        "Storytelling",
+        "GSAP",
+        "Footer Design",
+        "Webflow",
+        "Figma"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/08/6a799d35ad646378736833.png"
+    },
+    {
+      "slug": "heron-ai",
+      "title": "Heron AI",
+      "site": "https://heronaiapp.com/",
+      "date": "2026-10-12",
+      "tags": [
+        "Architecture",
+        "Technology",
+        "Web & Interactive",
+        "Animation",
+        "Scrolling",
+        "Storytelling",
+        "GSAP",
+        "Content architecture",
+        "Interaction Design",
+        "Footer Design",
+        "Webflow",
+        "Canvas API"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/08/6a84573b2859f826389363.png"
+    },
+    {
+      "slug": "nick-ho",
+      "title": "Nick Ho",
+      "site": "https://nickho-motorsports.nl/",
+      "date": "2026-10-11",
+      "tags": [
+        "Games & Entertainment",
+        "Sports",
+        "Web & Interactive",
+        "Animation",
+        "GSAP",
+        "Three.js",
+        "3D",
+        "Interaction Design",
+        "Webflow"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/08/6a85b37721f48885790043.jpg"
+    },
+    {
+      "slug": "lpas",
+      "title": "LPAS",
+      "site": "https://lpas.com/",
+      "date": "2026-10-10",
+      "tags": [
+        "Architecture",
+        "Web & Interactive",
+        "Wordpress",
+        "Portfolio",
+        "Responsive Design",
+        "GSAP",
+        "UI design",
+        "About Page",
+        "Header Design",
+        "Footer Design",
+        "Figma"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/08/6a834ca95e78f943693095.jpg"
+    },
+    {
+      "slug": "maria-vasilyeva-portfolio",
+      "title": "Maria Vasilyeva Portfolio",
+      "site": "https://www.mariavasilyeva.com/",
+      "date": "2026-10-09",
+      "tags": [
+        "Other",
+        "Promotional",
+        "Web & Interactive",
+        "Animation",
+        "CSS",
+        "Navigation Menu",
+        "Portfolio",
+        "Typography",
+        "WebGL",
+        "Interaction Design",
+        "UI design",
+        "Sanity"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/08/6a87093710758900048487.png"
+    },
+    {
+      "slug": "odyssee",
+      "title": "Odyssée",
+      "site": "https://www.odysseeclinic.com.au/",
+      "date": "2026-10-08",
+      "tags": [
+        "Animation",
+        "Clean",
+        "Minimal",
+        "Transitions",
+        "GSAP",
+        "Microinteractions",
+        "Next.js",
+        "Sanity",
+        "Luxury"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/08/6a8299452ae29820569010.png"
+    },
+    {
+      "slug": "twks-1",
+      "title": "twks",
+      "site": "https://twks.ch/en",
+      "date": "2026-10-07",
+      "tags": [
+        "Design Agencies",
+        "Portfolio",
+        "Typography",
+        "Gallery",
+        "Interaction Design",
+        "Contact Page",
+        "Microinteractions",
+        "Figma"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/08/6a8d4591d07cb861638495.jpg"
+    },
+    {
+      "slug": "lidar-drone-scanning",
+      "title": "Lidar Drone Scanning",
+      "site": "https://drone.riotters.com/",
+      "date": "2026-10-06",
+      "tags": [
+        "Design Agencies",
+        "Technology",
+        "Web & Interactive",
+        "Animation",
+        "WebGL",
+        "Transitions",
+        "Storytelling",
+        "Three.js",
+        "3D",
+        "Gestures / Interaction",
+        "Microinteractions",
+        "Next.js"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/08/6a82d8d778cc3330235396.png"
+    },
+    {
+      "slug": "santioni-spirits",
+      "title": "Santioni Spirits",
+      "site": "https://santionispirits.com/",
+      "date": "2026-10-05",
+      "tags": [
+        "Art & Illustration",
+        "Food & Drink",
+        "Web & Interactive",
+        "Animation",
+        "Typography",
+        "WebGL",
+        "Illustration",
+        "Sound-Audio",
+        "Storytelling",
+        "Interaction Design"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/08/6a85d7d873faa098480754.png"
+    },
+    {
+      "slug": "edolus",
+      "title": "EDOLUS",
+      "site": "https://edolus.com/",
+      "date": "2026-10-04",
+      "tags": [
+        "Music & Sound",
+        "Technology",
+        "Animation",
+        "WebGL",
+        "Experimental",
+        "Storytelling",
+        "GSAP",
+        "GLSL",
+        "3D",
+        "Interaction Design"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/07/6a634242cc5c5307027141.png"
+    },
+    {
+      "slug": "tengile-malamala-collection",
+      "title": "Tengile Malamala Collection",
+      "site": "https://tengilemalamala.com/",
+      "date": "2026-10-03",
+      "tags": [
+        "Hotel / Restaurant",
+        "Big Background Images",
+        "Menu - Horizontal",
+        "Storytelling",
+        "React",
+        "Photo & Video",
+        "UI design",
+        "Microinteractions",
+        "Sanity",
+        "Social responsibility",
+        "AWS",
+        "Luxury"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/07/6a56079639ab1964078297.png"
+    },
+    {
+      "slug": "milledollars",
+      "title": "Milledollars",
+      "site": "https://milledollars.fr/",
+      "date": "2026-10-02",
+      "tags": [
+        "Film & TV",
+        "Animation",
+        "GSAP",
+        "UI design",
+        "Vue.js",
+        "Contentful"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/07/6a50fef704824278654909.jpg"
+    },
+    {
+      "slug": "colonia-zacamil",
+      "title": "Colonia Zacamil",
+      "site": "https://coloniazacamil.com/",
+      "date": "2026-10-01",
+      "tags": [
+        "Art & Illustration",
+        "Institutions",
+        "WebGL",
+        "Three.js",
+        "3D",
+        "Vue.js",
+        "Social responsibility"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/08/6a8d9b30ca91e542486198.jpg"
+    },
+    {
+      "slug": "cominvi",
+      "title": "CoMinVi",
+      "site": "https://www.cominvi.com.mx/",
+      "date": "2026-09-30",
+      "tags": [
+        "Business & Corporate",
+        "Other",
+        "Technology",
+        "Animation",
+        "Graphic design",
+        "Content architecture",
+        "Webflow",
+        "Javascript",
+        "Figma"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/08/6a82eabddc416956054043.png"
+    },
+    {
+      "slug": "jesper-landberg-4",
+      "title": "Jesper Landberg",
+      "site": "http://jesperlandberg.com",
+      "date": "2026-09-29",
+      "tags": [
+        "Web & Interactive",
+        "Animation",
+        "Infinite Scroll",
+        "GSAP",
+        "Three.js",
+        "Nuxt.js"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/08/6a7c61dac1259299462758.jpg"
+    },
+    {
+      "slug": "butter",
+      "title": "Butter",
+      "site": "https://www.butter.video/",
+      "date": "2026-09-28",
+      "tags": [
+        "Business & Corporate",
+        "Mobile & Apps",
+        "Web & Interactive",
+        "App Style",
+        "WebGL",
+        "React",
+        "3D",
+        "Filters and Effects",
+        "P5.js"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/08/6a7b33d4a482e323591067.png"
+    },
+    {
+      "slug": "realevate",
+      "title": "Realevate",
+      "site": "https://realevate.agency/",
+      "date": "2026-09-27",
+      "tags": [
+        "Business & Corporate",
+        "Animation",
+        "Fullscreen",
+        "Menu - Horizontal",
+        "Node.js",
+        "GSAP",
+        "Real Estate",
+        "Microinteractions",
+        "Javascript"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/08/6a766a4f23c5a132820104.jpg"
+    },
+    {
+      "slug": "meer-mohsin",
+      "title": "MEER MOHSIN",
+      "site": "https://www.meermohsin.me/",
+      "date": "2026-09-26",
+      "tags": [
+        "Business & Corporate",
+        "Design Agencies",
+        "Web & Interactive",
+        "Animation",
+        "HTML5",
+        "Storytelling",
+        "GSAP",
+        "Three.js",
+        "3D"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/08/6a724786473b5954994864.png"
+    },
+    {
+      "slug": "the-tie-break",
+      "title": "The Tie-break",
+      "site": "https://thetiebreak.merci-michel.com/",
+      "date": "2026-09-25",
+      "tags": [
+        "Fashion",
+        "Games & Entertainment",
+        "Colorful",
+        "Fullscreen",
+        "WebGL",
+        "Experimental",
+        "Three.js",
+        "Photo & Video"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/07/6a47a79eb4dbe565070348.jpg"
+    },
+    {
+      "slug": "moto-finance",
+      "title": "Moto Finance",
+      "site": "https://www.moto-card.com/",
+      "date": "2026-09-24",
+      "tags": [
+        "Technology",
+        "Big Background Images",
+        "Parallax",
+        "Scrolling",
+        "Single page",
+        "GSAP",
+        "Three.js",
+        "3D",
+        "Startups",
+        "Webflow",
+        "Luxury"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/08/6a7c8333b379c795116697.png"
+    },
+    {
+      "slug": "sobha-privy-collection",
+      "title": "Sobha Privy Collection",
+      "site": "https://sobha-privy-collection.com/",
+      "date": "2026-09-23",
+      "tags": [
+        "Architecture",
+        "Animation",
+        "Parallax",
+        "WebGL",
+        "Three.js",
+        "3D",
+        "Real Estate",
+        "Luxury"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/08/6a7b1c1bab843485299366.jpg"
+    },
+    {
+      "slug": "bleibtgleich26",
+      "title": "bleibtgleich'26",
+      "site": "https://bleibtgleich.dev",
+      "date": "2026-09-22",
+      "tags": [
+        "Art & Illustration",
+        "Promotional",
+        "Portfolio",
+        "Experimental",
+        "GSAP",
+        "Filters and Effects",
+        "Webflow"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/08/6a74fcd700816265067448.png"
+    },
+    {
+      "slug": "gil-huybrecht",
+      "title": "Gil Huybrecht",
+      "site": "https://gilhuybrecht.com/",
+      "date": "2026-09-21",
+      "tags": [
+        "Design Agencies",
+        "Promotional",
+        "Web & Interactive",
+        "Clean",
+        "Infinite Scroll",
+        "Portfolio",
+        "Typography",
+        "WebGL",
+        "Gallery",
+        "Microinteractions",
+        "Next.js",
+        "DatoCMS"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/08/6a70adc581af4163073705.jpg"
+    },
+    {
+      "slug": "pensatori-irrazionali",
+      "title": "Pensatori Irrazionali",
+      "site": "https://pensatori-irrazionali.com/",
+      "date": "2026-09-20",
+      "tags": [
+        "Design Agencies",
+        "Technology",
+        "Web & Interactive",
+        "Navigation Menu",
+        "Portfolio",
+        "WebGL",
+        "GSAP",
+        "Three.js",
+        "Photo & Video",
+        "Contact Page",
+        "Microinteractions",
+        "404 pages"
+      ],
+      "thumb": "https://assets.awwwards.com/awards/media/cache/thumb_880_660/submissions/2026/08/6a74c504847f3490673552.png"
+    }
+  ]
+}
