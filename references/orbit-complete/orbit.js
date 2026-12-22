@@ -469,6 +469,9 @@ function boot() {
 
   function announce() {
     const i = Math.round(state.target);
+    // the sleeve in front is kept in the address: #3 opens on the third cover
+    const hkey = '#' + String(i + 1);
+    if (location.hash !== hkey && history.replaceState) history.replaceState(null, '', hkey);
     const pct = state.target / 3;
     dot.style.left = `${pct * 100}%`;
     word.textContent = COVERS[i].title;
@@ -519,8 +522,21 @@ function boot() {
     state.ptr[1] = 1 - (e.clientY / innerHeight) * 2;
   });
 
+  // read the sleeve back from the address; a bad hash leaves the opening sleeve
+  function coverFromHash() {
+    const raw = (location.hash || '').replace('#', '');
+    if (!/^[1-4]$/.test(raw)) return null;
+    return Number(raw) - 1;
+  }
   const params = new URLSearchParams(location.search);
-  if (params.has('cover')) setTarget(Number(params.get('cover')));
+  const opened = coverFromHash();
+  if (opened !== null) setTarget(opened);
+  else if (params.has('cover')) setTarget(Number(params.get('cover')));
+  addEventListener('hashchange', () => {
+    const v = coverFromHash();
+    if (v !== null) setTarget(v);
+    announce();   // a bad hash is written back as the sleeve on screen
+  });
   announce();
 
   if (CALM) { state.ptr = [0, 0]; state.ease = [0, 0]; }
@@ -534,7 +550,7 @@ function boot() {
     start();
   }
 
-  window.__keel = { state, setTarget };
+  window.__keel = { state, setTarget, get hash() { return location.hash; } };
 }
 
 if (gl) boot();

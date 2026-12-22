@@ -21,8 +21,12 @@ The front sleeve owns the frame; its neighbours show at the edges.
 it, roll the wheel, or press the arrow keys. State is written in words under the rail and in
 `aria-valuetext`.
 
+**Address:** the sleeve in front is kept in the hash (`#1`–`#4`), written when it changes and read
+back on load and on `hashchange`. A hash outside 1–4 falls back to the sleeve on screen, and the
+address is rewritten to it. `?cover=N` still works when there is no hash.
+
 **Motion:** ring eased at 0.08 per frame, camera lean 0.36, a slow breath on the field of view.
-Reduced motion keeps the ring still.
+Reduced motion keeps the ring still and stops the pointer lean.
 
 **Gate:** 0 FAIL, 0 WARN, 1 NOTE (F31 — a label is not a place).
 
