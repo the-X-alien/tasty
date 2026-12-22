@@ -1,0 +1,254 @@
+@font-face {
+  font-family: "Geist";
+  src: url("assets/fonts/Geist-Variable.woff2") format("woff2-variations");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Geist Mono";
+  src: url("assets/fonts/GeistMono-Variable.woff2") format("woff2-variations");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  --ground: #04080a;
+  --ink: #eef4f4;
+  --quiet: #9fb2b6;
+  --faint: #56686d;
+  --signal: #7dc2f0;
+  --line: #eef4f422;
+  --glass: #04080ab8;
+  --face: "Geist", Helvetica, Arial, sans-serif;
+  --mono: "Geist Mono", ui-monospace, monospace;
+  --gutter: clamp(16px, 3.4vw, 44px);
+  --ease: cubic-bezier(.2, .7, .1, 1);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--face);
+  overflow-x: clip;
+  overscroll-behavior: none;
+}
+
+body { touch-action: none; }
+
+#room {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 0;
+}
+
+#ui {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  padding: var(--gutter);
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  max-width: 1680px;
+  margin: 0 auto;
+}
+
+#ui > * { pointer-events: auto; }
+
+.skip {
+  position: fixed;
+  left: -9999px;
+  top: 0;
+  z-index: 9;
+  background: var(--ink);
+  color: var(--ground);
+  padding: 10px 14px;
+  font: 500 13px/1 var(--face);
+}
+.skip:focus { left: 12px; top: 12px; }
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  pointer-events: none;
+}
+
+.mark {
+  pointer-events: auto;
+  color: var(--ink);
+  text-decoration: none;
+  font: 590 15px/1 var(--face);
+  letter-spacing: -0.02em;
+}
+
+.nav {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--glass);
+  backdrop-filter: blur(14px);
+}
+
+.tab {
+  appearance: none;
+  border: 0;
+  background: none;
+  color: var(--quiet);
+  font: 500 11px/1 var(--mono);
+  padding: 9px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  min-height: 34px;
+}
+.tab:hover { color: var(--ink); }
+.tab[aria-current="true"] { color: var(--ground); background: var(--ink); }
+
+.tab:focus-visible,
+.mark:focus-visible,
+.knob:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 3px;
+}
+
+.dial {
+  justify-self: start;
+  align-self: end;
+  width: clamp(96px, 13vh, 132px);
+  position: relative;
+}
+.knob {
+  width: 100%;
+  aspect-ratio: 1;
+  position: relative;
+  cursor: grab;
+  touch-action: none;
+  border-radius: 50%;
+}
+.knob:active { cursor: grabbing; }
+
+.dial svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.dial .track {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.dial .fill {
+  fill: none;
+  stroke: var(--signal);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  opacity: .85;
+  transform: rotate(-90deg);
+  transform-origin: 60px 60px;
+}
+.dial .needle {
+  stroke: var(--ink);
+  stroke-width: 1;
+  transform-origin: 60px 60px;
+}
+.dial .hub { fill: var(--ink); }
+
+.dial-word {
+  position: absolute;
+  inset: auto 0 -4px;
+  text-align: center;
+  font: 400 10px/1 var(--mono);
+  color: var(--faint);
+  letter-spacing: .08em;
+  text-transform: none;
+}
+
+.door-link {
+  justify-self: end;
+  align-self: end;
+  display: grid;
+  gap: 3px;
+  text-decoration: none;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 12px 18px;
+  background: var(--glass);
+  backdrop-filter: blur(14px);
+  opacity: 0;
+  transform: translateY(6px);
+  pointer-events: none;
+  transition: opacity .4s var(--ease), transform .4s var(--ease), border-color .3s var(--ease);
+}
+body.at-door .door-link {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+.door-link:hover { border-color: var(--signal); }
+.door-link:focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; }
+.door-write { font: 400 10px/1 var(--mono); color: var(--quiet); }
+.door-mail { font: 500 12px/1 var(--mono); color: var(--signal); }
+
+.stage-line {
+  margin: 8px 0 0;
+  grid-row: 2;
+  justify-self: start;
+  align-self: start;
+  max-width: 26ch;
+  text-align: left;
+  padding-left: 2px;
+  font: 400 11px/1.6 var(--mono);
+  color: var(--faint);
+}
+
+.fallback { display: none; }
+
+body.no-gl #room { display: none; }
+body.no-gl #ui { display: none; }
+body.no-gl .fallback { display: block; }
+
+/* with no scripts the words are the page, and dead controls are hidden */
+.script { position: relative; z-index: 1; max-width: 70ch; margin: 0 auto; padding: 12vh var(--gutter) 16vh; }
+.js .script { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+html:not(.js) #ui { display: none; }
+html:not(.js) canvas { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .dial .fill, .dial .needle { transition: none; }
+}
+
+/* no WebGL: the words stand in for the stage, as a plain readable page */
+body.no-gl #ui, body.no-gl #scroll, body.no-gl .rail, body.no-gl .fallback { display: none; }
+body.no-gl .script {
+  display: block; position: static; left: auto; top: auto; width: auto; height: auto;
+  overflow: visible; clip-path: none; max-width: 70ch; margin: 0 auto;
+  padding: 12vh var(--gutter) 16vh; z-index: 5;
+}
+body.no-gl .script h1, body.no-gl .script h2 { margin: 0 0 10px; font-weight: 500; letter-spacing: -0.02em; }
+body.no-gl .script h1 { font-size: clamp(30px, 5vw, 52px); line-height: 1.05; }
+body.no-gl .script h2 { font-size: 20px; margin-top: 36px; }
+body.no-gl .script p { color: var(--ink); line-height: 1.6; font-size: 16px; }
+body.no-gl .script a { color: var(--ink); }
+
+/* on paper a stage page prints blank: hide the stage and the controls, let the words out */
+@media print {
+  .place, canvas, #ui, .rail, .bar, .top, .index, .hud, .sound, .loader, .fallback { display: none !important; }
+  html, body { height: auto; background: var(--ink); color: var(--ground); }
+  .js .script { position: static; left: auto; width: auto; height: auto; overflow: visible; clip-path: none; max-width: 70ch; margin: 0 auto; padding: 0 0 2em; }
+  .script h2 { font-size: 18px; margin: 1.2em 0 0.4em; }
+  .script p, .script a { color: var(--ground); }
+}
