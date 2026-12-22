@@ -2,7 +2,7 @@
 name: tasty
 description: "Design skill for building award-level websites that look made by a studio with a point of view, not generated — and for recreating a reference site or a named studio's look. Use when the user asks for a new site, landing page, microsite, portfolio or brand page; when they point at an inspiration site; when they name a studio such as National Design Studio or Active Theory; or when they give a loose direction like 3D, animated, luxury or editorial. Tasty deals a complete card from a 85-million-combination deck so no two builds look alike, locks a brief, makes the hero a poster, gates the result, measures clones against the reference, and ships finished pages — a 3D stage, generated sound, a work modal and a real load screen are built, not promised."
 argument-hint: "<what to build> | --inspo <url> | --studio <id> | --direction \"<words>\" | study <url> | match <spec> <page> | check <page.html> | worlds"
-version: 6.15.0
+version: 6.16.0
 metadata:
   license: MIT
   built_on:
@@ -278,6 +278,7 @@ When the brief rules out 3D or pictures, the page still needs **depth** and a **
 
 - `--brief "flat, pure type"` reads `no-3d` and `type-only`; `direction "flat"` prints its rule.
 - The deck refuses colour logics and rules that lean on pictures (`warm-archive`, `blackout-neon`, `two-inks`) and cards that fight themselves (`kinetic-marquee` with `ticker`, `drag-gallery` with `side-gallery`).
+
 - Every row that still stands is a door (`mailto:` or form); a removed row loses its link and says why.
 - `R5` counts a headline ≥ 100px as the big visual; `F30` takes radios, checkboxes and selects as a real `step` control.
 - **Refuse:** a canvas snuck back in, a picture the brief ruled out, `<details>` as the finder, tilt cards, glass, a dead list.
@@ -494,23 +495,35 @@ Prose (`copy`, separate command): `copy` finds stock phrases, repeated sentence 
 `Lorem ipsum`, exclamation marks and long business words. Screenshots written by `check --render` and
 `shot`: `<name>-fold.png`, `<name>-desktop.png`, `<name>-mobile-fold.png`, `<name>-mobile.png`.
 
-## Parity mode (5.4.0)
+## Parity mode (5.5.0)
 
 Deeper guide: `references/parity.md` — the copy/rebuild difference, the loop, the ceiling decided
-before the build, and the nine rules. In short: a **copy** (`parity mirror`) keeps the winner's own
+before the build, and the ten rules. In short: a **copy** (`parity mirror`) keeps the winner's own
 files and scores 90–98; a **rebuild** (`capture` → `guide` → build) matches the measured frame with
-new words and original art and scores 70–92; the number goes into the answer. `score` compares the
+new words and original art and scores 65–85; the number goes into the answer. `score` compares the
 whole page in 720px-wide, 400px bands — fix the worst band, score again. `capture` keeps blocks from
 the whole page and up to 40 artwork boxes; the blueprint reaches the foot of a long page.
+
+**Earned type, no padding.** Family credit needs the reference's named family loaded as the build's
+computed primary face (`document.fonts` status `loaded`) from a public font host — Google Fonts,
+Bunny, cdnfonts, Fontshare, jsDelivr Fontsource. Generic keywords, other fallback members, renamed
+local stand-ins and a reference that names no families earn nothing. Bands blank on both sides
+(under 1% ink) are marked empty and left out of the pixel average and worst list. When the reference
+is mostly baked images (`capture` records live text chars, image share and `mostlyBaked`), `guide`
+and `score` print that plainly: live text 0 chars, image share, and that the pixel number is the real
+gap while palette and rhythm only score the ground and height.
 
 **Artwork in the blueprint.** When `guide` prints `ARTWORK TO DRAW` or `display is an image`, the
 reference puts a picture or film where a rebuild has no photo. Do not leave a grey box or a typed
 line: draw an original graphic in code at the measured box — SVG/canvas type and shapes, or a
 generated still — and place it there. `score` reads rendered pixels, so drawn ink counts the same as
 a photo, and its `artwork` row shows the ink share in each box, measured against the band's ground.
-Never paste the reference image. Rebuilt this way on 22 Dec 2026: signal-a-studio 86/100 (headline
-baked as images) and casa-momo 92/100 (19,327px, fifteen code-drawn stills in place of its photos
-and film; pixels 87, palette 100, type 100, rhythm 100).
+Never paste the reference image. Rebuilt this way on 22 Dec 2026, scored under the earned-type and
+empty-band rules: signal-a-studio 79/100 (pixels 77, palette 99, type 0, rhythm 99), casa-momo
+82/100 (19,327px, fifteen code-drawn stills; pixels 82, palette 100, type 0, rhythm 100; 8 of 25
+bands blank and excluded), and sweet-tape 67/100 — the mostly-baked third winner (12,510px, 77
+images, 0 live text chars; pixels 52, palette 98, type 55 from the 293px display size alone,
+rhythm 100, 6 of 16 bands empty and excluded).
 
 ## Files
 
@@ -539,7 +552,7 @@ and film; pixels 87, palette 100, type 100, rhythm 100).
 - `references/moves.md` — reference, copyfix, bolder, quieter, typeset, polish, critique, audit, harden
 - `references/stage-guide.md` — the one-thread page and the stage page in full: five things that make the pattern work, the fourteen rules, what to refuse
 - `references/checks.md` — the gate lists (`F1`–`F31`, `R1`–`R17`), hard-won notes from testing, troubleshooting `check --render`
-- `references/parity.md` — parity mode in full: copy vs rebuild, the loop, the ceiling, the nine rules
+- `references/parity.md` — parity mode in full: copy vs rebuild, the loop, the ceiling, the ten rules
 - `references/industries.md` — site type → cliché to refuse, material that is yours, structure
 - `references/library.md` — how to board three references and steal a mechanism, not a skin
 - `references/awwwards.md` — the study of award winners: twelve mechanisms, landmark sites, what wins and what dates
