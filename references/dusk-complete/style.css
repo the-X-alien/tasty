@@ -1,0 +1,135 @@
+@font-face {
+  font-family: "Geist";
+  src: url("assets/fonts/Geist-Variable.woff2") format("woff2-variations");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Geist Mono";
+  src: url("assets/fonts/GeistMono-Variable.woff2") format("woff2-variations");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  --ground: #0b0910;
+  --ink: #f3ede4;
+  --quiet: #b3aa9f;
+  --faint: #6f6660;
+  --signal: #f2a65a;
+  --signal-deep: #4a2a12;
+  --line: #f3ede42b;
+  --glass: #0b0910c4;
+  --face: "Geist", Helvetica, Arial, sans-serif;
+  --mono: "Geist Mono", ui-monospace, monospace;
+  --gutter: clamp(16px, 3.4vw, 44px);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--face);
+  overflow-x: clip;
+}
+
+.place { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+#sky { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+#ui {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  padding: var(--gutter);
+  display: grid;
+  grid-template-rows: auto 1fr auto auto;
+  max-width: 1680px;
+  margin: 0 auto;
+  gap: 10px;
+}
+#ui > * { pointer-events: auto; }
+
+.bar { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; pointer-events: none; }
+.mark { margin: 0; font: 560 15px/1 var(--face); letter-spacing: -0.02em; }
+.meta { margin: 0; font-size: 10px; color: var(--faint); text-align: right; }
+.spacer { pointer-events: none; }
+
+.vane { align-self: end; justify-self: start; display: flex; align-items: center; gap: 14px; }
+
+.dial {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--glass);
+  display: grid;
+  place-items: center;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.dial.down { cursor: grabbing; }
+.dial:focus-visible { outline: 2px solid var(--signal); outline-offset: 4px; }
+
+.dial-mark {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  width: 4px;
+  height: 18px;
+  margin-left: -2px;
+  border-radius: 2px;
+  background: var(--signal);
+  transform-origin: 2px 42px;
+  transform: rotate(0deg);
+  transition: transform 0.18s ease;
+}
+
+.dial-face { font: 600 12px/1 var(--mono); color: var(--ink); }
+
+.read { display: grid; gap: 4px; }
+.read-k { margin: 0; font: 400 10px/1 var(--mono); color: var(--faint); }
+.read-v { margin: 0; font: 500 13px/1.2 var(--face); color: var(--ink); }
+
+.say { margin: 0; font: 400 11px/1.3 var(--mono); color: var(--quiet); min-height: 1.3em; }
+
+/* with no scripts the words are the page, and dead controls are hidden */
+.script { position: relative; z-index: 1; max-width: 70ch; margin: 0 auto; padding: 12vh var(--gutter) 16vh; }
+.js .script { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+html:not(.js) #ui { display: none; }
+html:not(.js) canvas { display: none; }
+
+body.no-gl #sky, body.no-gl #ui { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .dial-mark { transition: none; }
+}
+
+/* no WebGL: the words stand in for the stage, as a plain readable page */
+body.no-gl #ui, body.no-gl #scroll, body.no-gl .rail, body.no-gl .fallback { display: none; }
+body.no-gl .script {
+  display: block; position: static; left: auto; top: auto; width: auto; height: auto;
+  overflow: visible; clip-path: none; max-width: 70ch; margin: 0 auto;
+  padding: 12vh var(--gutter) 16vh; z-index: 5;
+}
+body.no-gl .script h1, body.no-gl .script h2 { margin: 0 0 10px; font-weight: 500; letter-spacing: -0.02em; }
+body.no-gl .script h1 { font-size: clamp(30px, 5vw, 52px); line-height: 1.05; }
+body.no-gl .script h2 { font-size: 20px; margin-top: 36px; }
+body.no-gl .script p { color: var(--ink); line-height: 1.6; font-size: 16px; }
+body.no-gl .script a { color: var(--ink); }
+
+/* on paper a stage page printed blank: the words are the page */
+@media print {
+  .place, #ui { display: none !important; }
+  html, body { height: auto; background: var(--ink); color: var(--ground); }
+  .js .script { position: static; left: auto; width: auto; height: auto; overflow: visible; clip-path: none; max-width: 70ch; margin: 0 auto; padding: 0 0 2em; }
+  .script h2 { font-size: 18px; margin: 1.2em 0 0.4em; }
+  .script p, .script a { color: var(--ground); }
+}

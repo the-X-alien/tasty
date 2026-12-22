@@ -1,0 +1,56 @@
+<!doctype html>
+<!-- tasty: world=dusk family=signage archetype=stage type=geist colour=violet-amber motion=direct signature=rooftop-clock structure=manipulable-index constraint=one-clock combo=dusk-at display="Geist" ground="#0b0910" ink="#f3ede4" -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dusk — step the hour on the roof</title>
+<meta name="description" content="Dusk is a demo rooftop clock. Turn the hand from 16:00 to 22:00 and the sky, the lamps and the stars follow. Print it and the words are the page.">
+<meta name="tasty-stamp" content="world=dusk mode=one-stage structure=manipulable-index constraint=one-clock combo=dusk-at-turn">
+<link rel="preload" href="assets/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/GeistMono-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="place" data-tasty="place" data-mood="calm-to-night">
+  <canvas id="sky" data-tasty="signature" aria-label="A drawn clock on a rooftop whose hand, sky and stars follow the hour you choose"></canvas>
+</div>
+
+<main id="ui">
+  <header class="bar">
+    <h1 class="mark">Dusk</h1>
+    <p class="meta">One roof &middot; seven hours &middot; a nightly log</p>
+  </header>
+  <div class="spacer" aria-hidden="true"></div>
+  <div class="vane" id="hourBox" data-tasty="structure" data-manip="turn">
+    <div class="dial" id="dial" role="slider" tabindex="0" aria-label="Hour on the roof, turned clockwise"
+         aria-valuemin="16" aria-valuemax="22" aria-valuenow="16" aria-valuetext="16:00, the light is still high">
+      <span class="dial-mark" aria-hidden="true"></span>
+      <span class="dial-face" aria-hidden="true">16</span>
+    </div>
+    <div class="read">
+      <p class="read-k">Hour</p>
+      <p class="read-v" id="readV">16:00 &middot; the light is still high</p>
+    </div>
+  </div>
+  <p class="say" id="say" aria-live="polite">16:00 · the light is still high.</p>
+</main>
+
+<section class="script">
+  <article>
+    <h2>Dusk &mdash; a demo roof log for one city</h2>
+    <p>Seven hours on one roof, and what each does to the view. Turn the hand to the hour you want. The clock, the sky and the stars answer at once, the address keeps the hour you chose, and this page prints as the words you are reading now.</p>
+  </article>
+  <article>
+    <h2>The seven hours</h2>
+    <p>16:00 the light is still high. 17:00 the shadows stretch. 18:00 the lamps come on. 19:00 the sky turns. 20:00 the first stars. 21:00 the roof is quiet. 22:00 the city is dark.</p>
+  </article>
+  <article>
+    <h2>Log</h2>
+    <p>Write to <a href="mailto:roof@dusk.example">roof@dusk.example</a> to add an evening. Dusk is demo content.</p>
+  </article>
+</section>
+
+<script src="dusk.js"></script>
+</body>
+</html>
