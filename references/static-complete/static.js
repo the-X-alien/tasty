@@ -45,6 +45,8 @@ function mul(a, b) {
 }
 function transM(x, y, z) { const m = new Float32Array(16); m[0] = m[5] = m[10] = m[15] = 1; m[12] = x; m[13] = y; m[14] = z; return m; }
 function scaleM(x, y, z) { const m = new Float32Array(16); m[0] = x; m[5] = y; m[10] = z; m[15] = 1; return m; }
+function rotX(a) { const c = Math.cos(a), s = Math.sin(a), m = new Float32Array(16); m[0] = 1; m[5] = c; m[6] = s; m[9] = -s; m[10] = c; m[15] = 1; return m; }
+function rotY(a) { const c = Math.cos(a), s = Math.sin(a), m = new Float32Array(16); m[0] = c; m[2] = -s; m[5] = 1; m[8] = s; m[10] = c; m[15] = 1; return m; }
 
 const VS_SKY = `
 attribute vec2 aPos;
@@ -150,6 +152,7 @@ function boot() {
 
   let freq = 94.2;
   let painted = -1;
+  let lastPaint = -1e9;
 
   function nearest(f) {
     let best = STATIONS[0], d = 99;
@@ -163,7 +166,7 @@ function boot() {
     return { s, d, clear, tune };
   }
 
-  function paint(f) {
+  function paint(f, t = 0) {
     const W = sheet.width, H = sheet.height;
     const sig = signal(f);
     ctx.clearRect(0, 0, W, H);
@@ -244,8 +247,8 @@ function boot() {
     // the wave: 64 bars. Clean on a station, noise off it.
     const bars = 64, bw = (x1 - x0) / bars, base = 470;
     for (let i = 0; i < bars; i++) {
-      const n1 = Math.abs(Math.sin(i * 12.9898 + f * 78.233) * 43758.5453) % 1;
-      const n2 = Math.abs(Math.sin(i * 4.1414 + f * 13.7) * 9631.17) % 1;
+      const n1 = Math.abs(Math.sin(i * 12.9898 + f * 78.233 + t * 17.0) * 43758.5453) % 1;
+      const n2 = Math.abs(Math.sin(i * 4.1414 + f * 13.7 + t * 9.5) * 9631.17) % 1;
       let tone = 0;
       if (sig.s.kind === 'talk') tone = (i % 9 < 5 ? 0.55 : 0.2) * (0.6 + Math.sin(i * 0.7) * 0.4);
       else if (sig.s.kind === 'music') tone = 0.35 + 0.4 * Math.abs(Math.sin(i * 0.5));
@@ -253,7 +256,9 @@ function boot() {
       else if (sig.s.kind === 'news') tone = (i % 6 < 3 ? 0.5 : 0.22);
       else tone = 0.3 + 0.45 * Math.abs(Math.sin(i * 0.33) * Math.sin(i * 0.11));
       const hiss = 0.18 + (n1 + n2) * 0.32;
-      const h = (tone * sig.tune + hiss * (1 - sig.tune)) * 96 + 4;
+      // the wave is alive: hiss jitters with time, a station breathes at its own pace
+      const beat = 0.72 + 0.28 * Math.sin(t * (sig.s.kind === 'ambient' ? 1.7 : sig.s.kind === 'talk' ? 3.4 : 5.6) + i * 0.35);
+      const h = ((tone * beat) * sig.tune + hiss * (1 - sig.tune)) * 96 + 4;
       ctx.fillStyle = sig.d <= 0.25 ? 'rgba(255,91,91,0.9)' : `rgba(244,239,238,${0.25 + sig.tune * 0.35})`;
       ctx.fillRect(x0 + i * bw + 2, base - h, bw - 4, h);
     }
@@ -273,6 +278,9 @@ function boot() {
   const say = document.getElementById('say');
 
   function announce() {
+    // the frequency you chose lives in the address: #942 opens at 94.2
+    const hkey = '#' + String(Math.round(freq * 10));
+    if (location.hash !== hkey && history.replaceState) history.replaceState(null, '', hkey);
     const sig = signal(freq);
     const line = sig.d <= 0.25
       ? `${freq.toFixed(1)} MHz · ${sig.s.name} · ${sig.s.kind}, clear.`
@@ -291,6 +299,23 @@ function boot() {
     });
   }
 
+  // read the frequency back from the address; a bad hash leaves the opening state
+  function fFromHash() {
+    const raw = (location.hash || '').replace('#', '');
+    if (!/^\d{3,4}$/.test(raw)) return null;
+    const v = Number(raw);
+    if (v < 880 || v > 1080) return null;
+    return v / 10;
+  }
+  function readHash() {
+    const v = fFromHash();
+    if (v === null) return;
+    freq = v;
+    if (range) range.value = String(Math.round(v * 10));
+  }
+  readHash();
+  addEventListener('hashchange', readHash);
+
   function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     cv.width = Math.round(Math.max(320, cv.clientWidth) * dpr);
@@ -308,7 +333,8 @@ function boot() {
   function frame(now) {
     announce();
     const bucket = Math.round(freq * 100);
-    if (bucket !== painted) { paint(freq); painted = bucket; }
+    const due = !CALM && now - lastPaint > 90;
+    if (bucket !== painted || due) { paint(freq, CALM ? 0 : now * 0.001); painted = bucket; lastPaint = now; }
 
     state.ease[0] += (state.ptr[0] - state.ease[0]) * 0.05;
     state.ease[1] += (state.ptr[1] - state.ease[1]) * 0.05;
@@ -352,21 +378,27 @@ function boot() {
     gl.bindTexture(gl.TEXTURE_2D, tex);
     const wallW = portrait ? 3.46 : 4.6;
     const wallH = wallW * (640 / 1024);
-    const model = mul(transM(0, -0.04, 0), scaleM(wallW, wallH, 1));
+    // depth: the tuner panel leans with the pointer and sways a little when idle;
+    // reduced motion stops the sway and the lean
+    const sway = CALM ? 0 : Math.sin(now * 0.00029) * 0.026;
+    const turn = state.ease[0] * 0.13 + sway;
+    const lean = -state.ease[1] * 0.11 + (CALM ? 0 : Math.sin(now * 0.00021) * 0.012);
+    const model = mul(transM(0, -0.04, 0), mul(rotY(turn), mul(rotX(lean), scaleM(wallW, wallH, 1))));
     gl.uniformMatrix4fv(TEX.uModel, false, model);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
 
     requestAnimationFrame(frame);
   }
 
-  paint(freq);
+  paint(freq, 0);
   announce();
   requestAnimationFrame(frame);
 
   window.__static = {
     get freq() { return freq; },
     set freq(v) { freq = clamp(v, 88, 108); },
-    get calm() { return CALM; }
+    get calm() { return CALM; },
+    get hash() { return location.hash; }
   };
 }
 
