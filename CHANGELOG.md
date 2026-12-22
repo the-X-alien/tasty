@@ -1,3 +1,22 @@
+## 6.12.0 — read it cold, fix every guess, build one page from the fixed text
+
+- **A cold read of SKILL.md found seven places to guess.** Sections printed in the wrong order
+  (2.9 before 2.8), a heading that called a list of fourteen rules "Four things", "these five
+  moves" over a table of seven, no lint command in the flow, a stale page count in Files, no
+  demo line in the brief fields, and a stage-page heading that hid general rules under "room".
+  All seven are fixed: 2.8 now comes before 2.9, 2.9 is "The stage page" and says rules 9–14 hold
+  for every stage page, step 7 and the command list carry `node scripts/lint-stage.mjs <folder>`,
+  step 3 adds a demo line, and Files lists all ten small pages with their verbs.
+- **`references/tock-complete/`** — built cold from the fixed text after the deal dealt CARD 2
+  (Folk Hand, combo `zpykge`). Structure `parallel-record`, verb **drag**: record on the left,
+  plain words on the right, a rule between them with `role="slider"` that drags or steps with
+  arrow keys, Home and End from 25% to 70%, with the split in the address (`#43`). Screen-type
+  signature, one marquee band, a drawn floating clock under one frosted panel, ticket fields,
+  stacked record-first pairs at 390px. Gate: **0 FAIL, 0 WARN, 0 NOTE, 31 PASS**; lint **PASS**.
+  Checked in a browser: `#60` opens 60%, drag gives `#43`, End gives `#70`, word changes on
+  scroll, reduced motion stops the band and the bob, phone stacks with no overflow.
+- Version 6.12.0.
+
 ## 6.11.0 — a page built from the list alone, and the five places the list failed
 
 - **`references/ferry-complete/`** — an eleventh page built from the skill alone with no finished
