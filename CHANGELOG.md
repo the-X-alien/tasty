@@ -1,3 +1,11 @@
+## 6.17.0 — the rendered gate is clean on every example page, and the README says what parity cannot do
+
+- **Rendered gate on all 15 example pages.** Every page under `references/` (the 13 `*-complete` builds plus `thread-complete` and `thread-start`) now runs the rendered check with **0 FAIL, 0 WARN**; `lint-stage.mjs` passes on all 15. Notes only: F31 place test on several builds, F28 on four press data rows.
+- **Gate fixes (`scripts/gate.mjs`).** Hidden `.script` copies no longer count as the page's body size or headline (R1/R9), and a stage page whose display type is drawn on canvas passes R1/R9; custom controls (`[data-manip]`, sliders, range inputs) count as an in-fold action (R3); a signature canvas marked `aria-hidden` still counts for R4/R5 and as the big visual; R14 skips decorative `aria-hidden` marks and clipped `.script` links. The gate now waits for preloaded faces, reads the desktop state up to three times keeping the read with the fewest font errors, opens a fresh tab if a software-GL renderer dies, loads with `domcontentloaded` so a page that sets its own `#frame` hash does not break navigation, closes the phone tab before the breakpoint pages open, and catches screenshot, close and measure errors.
+- **Example pages.** `tock-complete` and `mend-complete` now bundle their fonts (Archivo Black, Archivo, Space Mono, Fraunces, Inter, IBM Plex Mono — all OFL) with `@font-face` rules and preload links; `press-complete` preloads Public Sans and the two Plex Mono faces; `thread-start` and `specimen-complete` preload both Geist faces; `mend-complete` field labels use `--quiet` to clear contrast (R14).
+- **README.** Added a plain "What Tasty cannot do" section (the ceiling without the real site's photos, film, type and motion; baked-image sites lose pixel credit and say so; code-drawn art will not match real footage) and one parity results table with the score and what capped each build: quynh-folio layout-only 69, signal-a-studio 79, casa-momo 82, SweetTape 67.
+- Version 6.17.0.
+
 ## 6.14.0 — a flat page with depth and a door, and the cards that fought it
 
 - **The hard case.** Asked for a page where 3D is the wrong answer — "no 3D, flat layout, pure type" —
