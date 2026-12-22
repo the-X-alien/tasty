@@ -1,4 +1,4 @@
-# Parity mode (5.4.0)
+# Parity mode (5.5.0)
 
 Companion to `SKILL.md` mode E. The scripts are `scripts/parity.mjs`, `scripts/parity-score.mjs`
 (its scorer, split out so each file stays small enough to ship whole) and `scripts/awwwards.mjs`;
@@ -12,7 +12,7 @@ There are two honest ways to make a page that looks like the winner, and they ar
 | | what it is | score | when |
 |---|---|---|---|
 | **copy** (`mirror`) | the real page, kept locally with its own files: markup, fonts, photos, motion | 90+ | the user wants it to look exactly like the winner, and it is for study or a private copy |
-| **rebuild** (`capture` → `guide` → build) | the measured frame, colour and type, with new words and original art drawn in code | 70–92 | the user wants their own site in that language |
+| **rebuild** (`capture` → `guide` → build) | the measured frame, colour and type, with new words and original art drawn in code | 65–85 | the user wants their own site in that language |
 
 Say which one you are doing before you start. A rebuild is not a copy, and calling it one is a lie.
 
@@ -36,11 +36,25 @@ score gave 91 to a page whose headline font had not loaded.
 
 Colours are read from the pixels of the full-page shot, not from CSS: an overlay or a background
 image lies, pixels do not. If the headline is baked as an image, the spec says so (`displayIsImage`),
-`guide` prints it, and the type axis compares only font families, read from the whole declared stack
-(a reference that names `sans-serif` or a fallback family gets credit when the build's stack names it
-too). `capture` keeps blocks from the whole page (duplicate rects dropped, up to 650), not only the
-first screen, so the blueprint of a 19,000px page reaches its foot. Scrolling and pointer moves are
-time-boxed and survive a mid-scroll reload, so one slow or redirecting site no longer hangs a run.
+`guide` prints it, and the type axis compares only font families, and only real ones: a family is
+credited when the reference names it and the build's computed primary family is actually loaded
+(`document.fonts` status `loaded`) from a public font host (Google Fonts, Bunny, cdnfonts,
+Fontshare, jsDelivr Fontsource). Generic keywords (`sans-serif`, `serif`, `system-ui`…) never count,
+other fallbacks in a stack never count, a local stand-in renamed to the reference's family never
+counts, and a reference that names no families scores zero on the family axis — there is no free 70.
+`score` prints what it earned (`earned from public font hosts: …`). `capture` keeps blocks from the
+whole page (duplicate rects dropped, up to 650), not only the first screen, so the blueprint of a
+19,000px page reaches its foot. Scrolling and pointer moves are time-boxed and survive a mid-scroll
+reload, so one slow or redirecting site no longer hangs a run.
+
+Two guards keep the score from padding. **Empty bands:** a 400px band with under 1% ink on both
+sides is marked empty, left out of the pixel average and the worst list, and reported (`empty bands
+6 of 16 bands are blank on both sides …`), so blank space cannot earn pixel points. **Baked
+images:** `capture` records live text characters, image share and `mostlyBaked`; `guide` and `score`
+print it plainly — `the reference is mostly pictures: live text 0 chars, images cover 22% of the
+page` — and say that a rebuild with its own artwork cannot match that frame, so the pixel number is
+the real gap and palette and rhythm only score the ground and the height.
+
 The fix list names the worst bands, the reference's ground colour, its ink share and the sections
 that sit there. Fix the top row, score again, repeat until the number clears the target.
 
@@ -58,41 +72,40 @@ paste the reference image itself: that is a copy, not a rebuild.
 
 ### The ceiling is decided before the build
 
-Pixels are 62% of the score, so artwork decides the ceiling — the reference's own or original artwork
-drawn in code at its boxes. Measured on 22 Dec 2026:
+Pixels are 62% of the score, so artwork and the type credit decide the ceiling — the reference's own
+or original artwork drawn in code at its boxes, and real faces loaded from public hosts. Measured on
+22 Dec 2026 under the earned-family and empty-band rules:
 
 | build | target | score | pixels | palette | why |
 |---|---|---|---|---|---|
-| `parity/_blank` (empty white page, height matched) | signal-a-studio | **51** | 36 | 88 | nothing on the page; only its white ground and height feed palette and rhythm. The axes show it: pixels 36, type 0 |
-| `parity/signal-a-studio` (layout rebuilt from `guide`, live type) | signal-a.studio | **79** | 66 | 100 | every box, rule and word placed; stand-in typefaces and CSS showreel art. Worst bands: statement 41, footer 37, hero 44 |
-| `parity/signal-a-studio` (same frame, artwork drawn in code) | signal-a.studio | **86** | 77 | 99 | hero and statement drawn as SVG type at the measured word boxes; showreel still drawn by script; footer rules, headings and marquee moved to their measured pixels. Worst bands: statement 60, footer 63, hero 68 |
-| `parity/casa-momo` (19,327px dark-green page, 15 photographs and film frames replaced by code-drawn stills) | casa-momo.at | **92** | 87 | 100 | full-page blueprint (218 blocks), PIL stills drawn at the measured boxes, type, rules and cards at their numbers; pixels 87, palette 100, type 100, rhythm 100. Worst bands: reviews 56, hero 63, second living room 72 |
+| `parity/signal-a-studio` (headline and statement drawn as SVG type, showreel still drawn by script) | signal-a.studio | **79** | 77 | 99 | every box, rule and word placed at its measured pixels; stand-in faces earn nothing (type 0), height 6201 vs 6288, rhythm 99. Worst bands: statement 60, footer 63, hero 68 |
+| `parity/casa-momo` (19,327px dark-green page, 15 photographs and film frames replaced by code-drawn stills) | casa-momo.at | **82** | 82 | 100 | full-page blueprint (218 blocks), PIL stills at the measured boxes, type, rules and cards at their numbers; the headline is an image and the fonts are private, so type 0; rhythm 100; 8 of 25 bands blank on both sides and left out of pixels. Worst bands: reviews, hero, second living room |
+| `parity/sweet-tape` (12,510px lime-and-orange tape page, 77 images, 0 live characters; seven code-drawn stills) | sweet-tape.com | **67** | 52 | 98 | mostly baked images: the drawn stills match four of six artwork boxes (ink share 94/100, 97/95, 65/64, 75/70) but the page's own photos, WebGL type and private Futura PT carry the frame; type 55 is the 293px display size alone, family 0; rhythm 100; 6 of 16 bands empty and excluded. Worst bands: 18, 22, 24, 40 |
 
-The third row is the honest shape of a rebuild that draws its own artwork on an image-baked page: it
-moved 7 points (79 → 86) and still falls 6 short of 92, because the reference's headline and
-statement are images of its own typeface and its showreel is film — drawn ink scores like a photo,
-but it is not the same pixels. The fourth row is the other shape: a photo-led page whose type is
-plain live text, rebuilt on a 19,327px blueprint with fifteen code-drawn stills in place of its
-photographs and film, cleared 92. A second winner is not proof the first score was luck, nor a law:
-the ceiling depends on what carries the frame. A blank page with the right height can still reach
-about 51 — read the axes, not only the total; pixels and type are where a real build separates from
-an empty one.
+The first two rows are the honest shape of a drawn rebuild: signal-a-studio 79 and casa-momo 82,
+both short of 92 now that type credit is earned instead of borrowed from a fallback stack. The third
+row is what a mostly-baked reference looks like: SweetTape has no live words, 77 images and a private
+display face, so its own pictures and WebGL type set the ceiling. The score says so in plain lines
+(`mostly baked images`, `pixels 52/100 is the real gap`) and neither the six blank lime bands nor a
+stand-in font can pad it. Read the axes, not only the total.
 
 So state the target before you build, and put it in `BRIEF.md`:
 
-- **Structure parity (~70–85):** same frame, grid, type scale, colour, rhythm, labels, with live
+- **Structure parity (~70–80):** same frame, grid, type scale, colour, rhythm, labels, with live
   type and simple stand-ins. This is the honest target for build-it-yourself work, and it is already
   far beyond the deck alone.
-- **Drawn parity (~80–92):** the same frame plus original artwork drawn in code at the artwork boxes
-  — SVG/canvas type, shapes, a generated still. The signal-a-studio rebuild reached 86 and the
-  casa-momo rebuild reached 92 this way. An image-baked headline or film still stops short of 92
-  because the typeface and the frame are originals, not the reference's files; photo panels with
-  live type can clear it when the stills match the blueprint's boxes, tones and ink share.
+- **Drawn parity (~75–85):** the same frame plus original artwork drawn in code at the artwork boxes
+  — SVG/canvas type, shapes, a generated still. The signal-a-studio rebuild reached 79 and the
+  casa-momo rebuild reached 82 this way. An image-baked headline, film still or private typeface
+  stops short of 92: drawn artwork scores like a photo but is not the same pixels, and the family
+  earns nothing unless the build really loads a public-host face. A mostly-baked page lands lower
+  still (sweet-tape 67).
 - **Asset parity (92+):** the reference's own photographs, video and type files are used, in a study
   copy that is never republished. Only this can clear 92 on a page whose subject is an image, a
   headline baked as an image, or a film.
 - **Type parity (92+):** a page whose subject is type and layout set as live text — no photograph or
-  headline image carrying the frame — can clear 92 with structure alone. Pick these when the point
+  headline image carrying the frame — can clear 92 with structure alone when the reference's faces
+  come from public font hosts and the build loads those same real faces. Pick these when the point
   is to prove the build.
 
 ### What the score cannot tell you
@@ -100,11 +113,11 @@ So state the target before you build, and put it in `BRIEF.md`:
 It reads one 1440px-wide render at one moment against this one reference. It cannot judge craft,
 motion, sound, mobile, accessibility, or whether the page is any good on its own; a page with its own
 strong art direction will score low here, and for parity that is the correct answer, not a verdict on
-the page. And 92 on a page like signal-a.studio cannot be reached by better CSS — the remaining gap
-is the reference's own artwork and typefaces, or an original graphic so close that only assets
-separate the two. Say that in the answer instead of grinding the layout. On a photo-led page like
-casa-momo, drawn stills can clear 92 without being the reference's photographs: that score is for
-tone, placement and ink share, not a claim that the pictures are the same.
+the page. And 92 on a page like signal-a.studio or sweet-tape cannot be reached by better CSS — the remaining
+gap is the reference's own artwork and typefaces, or an original graphic so close that only assets
+separate the two. Say that in the answer instead of grinding the layout. On casa-momo the fifteen
+drawn stills reached 82; that score is for tone, placement and ink share, not a claim that the
+pictures are the same, and clearing 92 there needs the reference's own files.
 
 ### Rules
 
@@ -129,3 +142,7 @@ tone, placement and ink share, not a claim that the pictures are the same.
    an image where a rebuild has no photo. Draw an original graphic in code at that box — type,
    shapes, a generated still — so the ink is real. The score counts drawn ink like a photograph, and
    the `artwork` row measures it against the ground of the band each box sits in.
+10. **Earn the type; do not pad with blanks.** Family credit needs the reference's named family
+    loaded as the build's primary face from a public font host — fallback members and renamed local
+    stand-ins earn nothing. Bands blank on both sides are left out of pixels, and a mostly-baked
+    reference prints its baked-image warning beside the score: read the pixel axis, not only the total.

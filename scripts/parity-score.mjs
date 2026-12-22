@@ -8,6 +8,12 @@ import { serveDir, launchBrowser, scrollThrough, settle } from './lib.mjs';
 import { bandProfile, paletteFromBands } from './parity-bands.mjs';
 
 const within = (p, ms) => Promise.race([Promise.resolve(p).catch(() => {}), new Promise(r => setTimeout(r, ms))]);
+const GENERIC = new Set(['sans-serif', 'serif', 'monospace', 'cursive', 'fantasy', 'system-ui', 'ui-sans-serif', 'ui-serif', 'ui-monospace', 'ui-rounded', 'emoji', 'math', 'fangsong', 'inherit', 'initial', 'unset', 'revert']);
+// Free public font hosts a rebuild can load the real face from. A site's own CDN or a Framer
+// asset host is not one of them, and a fallback name in a font stack never earns credit.
+const PUBLIC_FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'fonts.bunny.net', 'fonts.cdnfonts.com', 'fonts.fontshare.com', 'cdn.fontshare.com'];
+const isPublicFontUrl = u => { try { const url = new URL(u); const h = url.hostname; if (PUBLIC_FONT_HOSTS.some(d => h === d || h.endsWith('.' + d))) return true; return h === 'cdn.jsdelivr.net' && /fontsource/i.test(url.pathname); } catch { return false; } };
+const normFont = f => String(f || '').toLowerCase().replace(/["']/g, '').trim();
 
 // ───────────────────────────────────────────── score
 
@@ -75,16 +81,43 @@ export async function score(specPath, pageFile, opts = {}) {
       const heads = [...document.querySelectorAll('h1,h2,h3')].filter(vis);
       const h1 = document.querySelector('h1');
       const fam = f => (f || '').split(',')[0].replace(/["']/g, '').trim();
+      // only the primary face each visible element renders with; fallbacks in a stack are not credit
+      const primaryFamilies = [...new Set([...document.querySelectorAll('h1,h2,h3,h4,p,li,a,button,span')].filter(vis).map(el => fam(getComputedStyle(el).fontFamily)).filter(Boolean))];
+      // faces the browser really loaded, font rules we can read, and stylesheets we cannot (public hosts)
+      const loadedFamilies = [...new Set([...document.fonts].filter(f => f.status === 'loaded').map(f => f.family.replace(/["']/g, '').trim()).filter(Boolean))];
+      const fontRules = [], publicCss = [];
+      for (const sheet of document.styleSheets) {
+        try {
+          for (const r of sheet.cssRules) if (r.type === CSSRule.FONT_FACE_RULE) {
+            const f = r.style.getPropertyValue('font-family').replace(/["']/g, '').trim();
+            const srcs = (r.style.getPropertyValue('src') || '').match(/url\(["']?([^"')]+)/g) || [];
+            if (f) for (const s of srcs) fontRules.push({ f, url: s.replace(/^url\(["']?/, '').replace(/["']$/, '') });
+          }
+        } catch { if (sheet.href) publicCss.push(sheet.href); }
+      }
       return {
         palette: [...areas].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([hex, w]) => ({ hex, w })),
         maxSize: h1 ? Math.round(parseFloat(getComputedStyle(h1).fontSize)) : (heads.length ? Math.round(Math.max(...heads.map(h => parseFloat(getComputedStyle(h).fontSize)))) : 16),
-        // the whole declared stack counts (e.g. "Lay Grotesk Regular", sans-serif), not just the first face:
-        // a page that names the reference's families in its font stacks is using them as fallbacks
-        families: [...new Set([...document.querySelectorAll('h1,h2,h3,p,li,a,button')].filter(vis).flatMap(el => getComputedStyle(el).fontFamily.split(',').map(f => f.replace(/["']/g, '').trim()).filter(Boolean)))],
+        primaryFamilies, loadedFamilies, fontRules, publicCss,
         height: document.documentElement.scrollHeight,
         canvas: document.querySelectorAll('canvas').length
       };
     });
+
+    // Family credit is earned only by a real face the build loads from a free public font host
+    // (Google Fonts, Bunny, Fontshare, Fontsource …) and uses as the primary font. Generic
+    // fallbacks (sans-serif …) and local files renamed to a reference family earn nothing.
+    const cssFams = new Set();
+    for (const href of (localSpec.publicCss || []).slice(0, 6)) {
+      if (!isPublicFontUrl(href)) continue;
+      try {
+        const r = await fetch(href, { signal: AbortSignal.timeout(6000) });
+        if (r.ok) { const t = await r.text(); for (const m of t.matchAll(/font-family\s*:\s*['"]?([^;'"}\n]+)/g)) cssFams.add(normFont(m[1])); }
+      } catch {}
+    }
+    const publicFamilies = new Set([...cssFams, ...(localSpec.fontRules || []).filter(r => isPublicFontUrl(r.url)).map(r => normFont(r.f))]);
+    const loadedFams = new Set((localSpec.loadedFamilies || []).map(normFont));
+    const earned = new Set((localSpec.primaryFamilies || []).map(normFont).filter(f => !GENERIC.has(f) && loadedFams.has(f) && publicFamilies.has(f)));
 
     // reference artwork boxes to report on: big images, video and canvas from the capture list,
     // plus any big media boxes the box list holds (long pages capture more images than one cap room).
@@ -141,7 +174,8 @@ export async function score(specPath, pageFile, opts = {}) {
           }
         }
         const dice = (inkR + inkB) ? (2 * inter) / (inkR + inkB) : 1;
-        bands.push({ y: y0, h: y1 - y0, mae: +(sum / n).toFixed(1), off: +(big / n * 100).toFixed(1), refInk: +(inkR / n * 100).toFixed(1), buildInk: +(inkB / n * 100).toFixed(1), dice: +dice.toFixed(2) });
+        const empty = (inkR / n * 100) < 1 && (inkB / n * 100) < 1;   // blank on both sides: says nothing about the match
+        bands.push({ y: y0, h: y1 - y0, mae: +(sum / n).toFixed(1), off: +(big / n * 100).toFixed(1), refInk: +(inkR / n * 100).toFixed(1), buildInk: +(inkB / n * 100).toFixed(1), dice: +dice.toFixed(2), empty });
       }
       // artwork boxes: how much ink each side puts inside the reference's image boxes.
       // Ink is measured against the ground of the band the box sits in — the same test the bands
@@ -177,7 +211,10 @@ export async function score(specPath, pageFile, opts = {}) {
       return maeScore * (1 - w) + (b.dice ?? 0) * 100 * w;
     };
     const weighted = cmp.bands.map(b => ({ ...b, score: Math.round(bandScore(b)) }));
-    const pixelScore = weighted.length ? weighted.reduce((a, b) => a + b.score * b.h, 0) / weighted.reduce((a, b) => a + b.h, 0) : 0;
+    // blank-on-both-sides bands are not evidence: keep them out of the pixel average so empty
+    // space (an unrevealed section, a pinned scene that did not render) cannot pad the score.
+    const scoredBands = weighted.filter(b => !b.empty);
+    const pixelScore = scoredBands.length ? scoredBands.reduce((a, b) => a + b.score * b.h, 0) / scoredBands.reduce((a, b) => a + b.h, 0) : 0;
 
     // palette: the reference's colours must be present, in a similar share.
     // Both sides are read from the pixels of the full-page shot — the same way the bands are —
@@ -200,10 +237,9 @@ export async function score(specPath, pageFile, opts = {}) {
     // Scoring a text build against that 16px punishes it for setting type at all, so on those
     // references only the families count and the size row of the report says why.
     const sizeScore = Math.max(0, 100 - Math.abs((spec.maxSize || 64) - localSpec.maxSize) * 1.5);
-    const refFams = (spec.families || []).map(f => f.f.toLowerCase());
-    const locFams = localSpec.families.map(f => f.toLowerCase());
-    const shared = refFams.filter(f => locFams.some(l => l.includes(f) || f.includes(l)));
-    const famScore = refFams.length ? Math.min(100, shared.length / Math.max(1, Math.min(refFams.length, 3)) * 100) : 70;
+    const refFams = (spec.families || []).map(f => normFont(f.f)).filter(f => !GENERIC.has(f));
+    const shared = refFams.filter(f => earned.has(f));
+    const famScore = refFams.length ? Math.min(100, shared.length / Math.max(1, Math.min(refFams.length, 3)) * 100) : 0;
     const typeScore = spec.displayIsImage ? famScore : 0.55 * sizeScore + 0.45 * famScore;
 
     // rhythm: page length and section count against the reference
@@ -214,7 +250,7 @@ export async function score(specPath, pageFile, opts = {}) {
 
     // fix list: the worst bands, with what the reference puts there
     const pxScale = (spec.height || cmp.Hr * 2) / cmp.Hr;   // 720-wide band pixels → page pixels
-    const worst = [...weighted].sort((a, b) => a.score - b.score).slice(0, 6).map(b => {
+    const worst = [...scoredBands].sort((a, b) => a.score - b.score).slice(0, 6).map(b => {
       const secs = (spec.sections || []).filter(s => s.y + s.h > b.y * pxScale && s.y < (b.y + b.h) * pxScale).slice(0, 3);
       const prof = (spec.bands || []).find(x => x.y === b.y);
       const bprof = buildBands.find(x => x.y === b.y);
@@ -243,9 +279,13 @@ export async function score(specPath, pageFile, opts = {}) {
         refPalette: refPal.slice(0, 6).map(p => p.hex),
         buildPalette: localPal.slice(0, 6).map(p => p.hex),
         refFamilies: (spec.families || []).slice(0, 4).map(f => f.f),
-        buildFamilies: localSpec.families.slice(0, 4),
+        buildFamilies: localSpec.primaryFamilies.slice(0, 4),
+        earnedFamilies: [...earned],
+        refPublicFonts: spec.publicFonts || [],
+        bakedImages: spec.bakedImages || null,
         refSections: (spec.sections || []).length,
         bands: weighted.map(b => ({ ...b, step: Math.round(b.h) })),
+        emptyBands: weighted.filter(b => b.empty).map(b => ({ y: b.y, h: b.h })),
         artwork: cmp.art
       },
       fix: worst,
@@ -262,8 +302,15 @@ export function printScore(o) {
   console.log(`  score ${o.score}/100  target ${o.target}  ${o.pass ? 'PASS' : 'SHORT'}`);
   for (const [k, v] of Object.entries(o.axes)) console.log(`  ${k.padEnd(8)} ${String(v).padStart(3)} ${bar(v)}`);
   console.log(`  height   ref ${o.detail.refHeight}px · build ${o.detail.buildHeight}px`);
+  if (o.detail.emptyBands && o.detail.emptyBands.length) console.log(`  empty bands  ${o.detail.emptyBands.length} of ${o.detail.bands.length} bands are blank on both sides — left out of pixels, so blank space cannot pad the score`);
+  if (o.detail.bakedImages && o.detail.bakedImages.mostlyBaked) {
+    const b = o.detail.bakedImages;
+    console.log(`  baked images  the reference is mostly pictures: live text ${b.textChars} chars, images cover ${b.mediaShare}% of the page`);
+    console.log(`                a rebuild with its own artwork cannot match this frame; pixels ${o.axes.pixels}/100 is the real gap — palette and rhythm only score the ground and the height`);
+  }
   console.log(`  type     ref ${o.detail.refMaxNote ? '— (' + o.detail.refMaxNote + ')' : o.detail.refMax + 'px'} ${o.detail.refFamilies.join(', ')}`);
-  console.log(`           build ${o.detail.buildMax}px ${o.detail.buildFamilies.join(', ')}`);
+  console.log(`           build ${o.detail.buildMax}px primary ${o.detail.buildFamilies.join(', ')} · earned from public font hosts: ${(o.detail.earnedFamilies || []).join(', ') || 'none'}`);
+  if (o.detail.refPublicFonts && o.detail.refPublicFonts.length) console.log(`           reference loads from a public font host: ${o.detail.refPublicFonts.join(', ')} — load the real face there to earn family credit; fallback names never count`);
   if (o.detail.refPalette) console.log(`  palette  ref ${o.detail.refPalette.join(' ')}\n           build ${(o.detail.buildPalette || []).join(' ')}`);
   if (o.detail.artwork && o.detail.artwork.length) {
     console.log('  artwork  the reference uses images or film here; drawn ink counts the same in pixels');
