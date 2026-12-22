@@ -2,7 +2,7 @@
 name: tasty
 description: "Design skill for building award-level websites that look made by a studio with a point of view, not generated — and for recreating a reference site or a named studio's look. Use when the user asks for a new site, landing page, microsite, portfolio or brand page; when they point at an inspiration site; when they name a studio such as National Design Studio or Active Theory; or when they give a loose direction like 3D, animated, luxury or editorial. Tasty deals a complete card from a 85-million-combination deck so no two builds look alike, locks a brief, makes the hero a poster, gates the result, measures clones against the reference, and ships finished pages — a 3D stage, generated sound, a work modal and a real load screen are built, not promised."
 argument-hint: "<what to build> | --inspo <url> | --studio <id> | --direction \"<words>\" | study <url> | match <spec> <page> | check <page.html> | worlds"
-version: 6.14.0
+version: 6.15.0
 metadata:
   license: MIT
   built_on:
@@ -494,19 +494,23 @@ Prose (`copy`, separate command): `copy` finds stock phrases, repeated sentence 
 `Lorem ipsum`, exclamation marks and long business words. Screenshots written by `check --render` and
 `shot`: `<name>-fold.png`, `<name>-desktop.png`, `<name>-mobile-fold.png`, `<name>-mobile.png`.
 
-## Parity mode (5.3.0)
+## Parity mode (5.4.0)
 
 Deeper guide: `references/parity.md` — the copy/rebuild difference, the loop, the ceiling decided
 before the build, and the nine rules. In short: a **copy** (`parity mirror`) keeps the winner's own
 files and scores 90–98; a **rebuild** (`capture` → `guide` → build) matches the measured frame with
-new words and original art and scores 70–90; the number goes into the answer. `score` compares the
-whole page in 720px-wide, 400px bands — fix the worst band, score again.
+new words and original art and scores 70–92; the number goes into the answer. `score` compares the
+whole page in 720px-wide, 400px bands — fix the worst band, score again. `capture` keeps blocks from
+the whole page and up to 40 artwork boxes; the blueprint reaches the foot of a long page.
 
 **Artwork in the blueprint.** When `guide` prints `ARTWORK TO DRAW` or `display is an image`, the
 reference puts a picture or film where a rebuild has no photo. Do not leave a grey box or a typed
 line: draw an original graphic in code at the measured box — SVG/canvas type and shapes, or a
 generated still — and place it there. `score` reads rendered pixels, so drawn ink counts the same as
-a photo, and its `artwork` row shows the dark share in each box. Never paste the reference image.
+a photo, and its `artwork` row shows the ink share in each box, measured against the band's ground.
+Never paste the reference image. Rebuilt this way on 22 Dec 2026: signal-a-studio 86/100 (headline
+baked as images) and casa-momo 92/100 (19,327px, fifteen code-drawn stills in place of its photos
+and film; pixels 87, palette 100, type 100, rhythm 100).
 
 ## Files
 
@@ -514,6 +518,8 @@ a photo, and its `artwork` row shows the dark share in each box. Never paste the
 - `scripts/awwwards.mjs` — read the Sites of the Day archive into `references/awwwards.json` + `.md`
 - `scripts/parity.mjs` — capture a winner, print its blueprint, copy the real page (`mirror`), score a
   build band by band (`score`), and run the whole archive (`sync`)
+- `scripts/parity-score.mjs` — the band-by-band scorer and fix-list printer behind `parity.mjs score`,
+  split out so both scripts stay small enough to ship whole
 - `references/thread.md` — the one-thread page: the measured system of Yogi Suria's Site of the Day, the
   mechanics (fixed stage, one scroll value, watertight ribbon, fallbacks) and the recipe to build one
 - `references/thread-complete/` — a finished one-thread site in the reference's own furniture: top bar
