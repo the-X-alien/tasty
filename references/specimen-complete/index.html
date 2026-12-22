@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<!-- tasty: world=specimen family=signage archetype=stage type=geist colour=warm-black motion=still signature=specimen-wall structure=live-status constraint=typed-word combo=specimen-at display="Geist" ground="#0b0908" ink="#f6efe4" -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Measure — type a word, see it set</title>
+<meta name="description" content="Measure is a demo type specimen. Type a word and it is set at once on a dark wall in three weights, with its length written beside it.">
+<link rel="preload" href="assets/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="js">
+  <canvas id="wall" aria-hidden="true" data-tasty="signature"></canvas>
+
+  <div id="ui">
+    <header class="bar">
+      <p class="mark">Measure</p>
+      <p class="meta mono">Geist · three weights · specimen</p>
+    </header>
+
+    <form class="setter"
+          id="setter"
+          data-tasty="structure"
+          data-manip="type"
+          autocomplete="off">
+      <label class="setter-k mono" for="word">Set a word</label>
+      <input class="setter-in" id="word" name="word" type="text" value="Harbour" maxlength="24"
+             spellcheck="false" autocapitalize="off" aria-describedby="measureLine">
+    </form>
+
+    <p class="measure mono" id="measureLine" aria-live="polite">7 letters · light to black</p>
+  </div>
+
+  <section class="script" aria-label="The page as text">
+    <h1>Measure</h1>
+    <p>A demo type specimen. Type a word and it is set on a dark wall in three weights: light, medium and black. The length is written beside it.</p>
+    <p>The face is Geist, bundled with this page. Every letter you see on the wall is drawn in the browser as you type.</p>
+  </section>
+
+  <script src="specimen.js"></script>
+</body>
+</html>
