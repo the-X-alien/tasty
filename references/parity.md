@@ -1,4 +1,4 @@
-# Parity mode (5.2.0)
+# Parity mode (5.3.0)
 
 Companion to `SKILL.md` mode E. The scripts are `scripts/parity.mjs` and `scripts/awwwards.mjs`;
 captured winners stay in `references/winners/` (study material, never shipped).
@@ -11,7 +11,7 @@ There are two honest ways to make a page that looks like the winner, and they ar
 | | what it is | score | when |
 |---|---|---|---|
 | **copy** (`mirror`) | the real page, kept locally with its own files: markup, fonts, photos, motion | 90+ | the user wants it to look exactly like the winner, and it is for study or a private copy |
-| **rebuild** (`capture` → `guide` → build) | the measured frame, colour and type, with new art and new words | 70–85 | the user wants their own site in that language |
+| **rebuild** (`capture` → `guide` → build) | the measured frame, colour and type, with new words and original art drawn in code | 70–90 | the user wants their own site in that language |
 
 Say which one you are doing before you start. A rebuild is not a copy, and calling it one is a lie.
 
@@ -39,6 +39,16 @@ image lies, pixels do not. If the headline is baked as an image, the spec says s
 bands, the reference's ground colour, its ink share and the sections that sit there. Fix the top
 row, score again, repeat until the number clears the target.
 
+### When the blueprint calls for artwork
+
+`capture` records every big image, video and canvas as an `artwork` box (x, y, w, h). When `guide`
+prints `ARTWORK TO DRAW`, or says `display is an image`, do not set a grey box or a plain text line:
+draw an original graphic in code at those measured boxes — SVG/canvas type and shapes, or a
+generated still — and place it exactly there. `score` reads the rendered pixels, so drawn ink counts
+the same as a photograph; its `artwork` row reports the dark share in each box on both sides, and a
+nearly empty box gets its own line in the fix list. Never paste the reference image itself: that is
+a copy, not a rebuild.
+
 ### The ceiling is decided before the build
 
 Pixels are 62% of the score. That makes one thing true, and it is the most useful thing this mode
@@ -46,19 +56,24 @@ says: **a page cannot reach 92 without the reference's own artwork.** Measured o
 
 | build | target | score | pixels | palette | why |
 |---|---|---|---|---|---|
-| `parity/_blank` (empty white page, height matched) | signal-a.studio | **51** | 36 | 88 | nothing on the page; only its white ground and height feed palette and rhythm. The axes show it: pixels 36, type 0 |
-| `parity/signal-a-studio` (layout rebuilt from `guide`) | signal-a.studio | **79** | 66 | 100 | every box, rule and word placed; stand-in typefaces and CSS showreel art. Worst bands: statement 41, footer 37, hero 44 |
+| `parity/_blank` (empty white page, height matched) | signal-a-studio | **51** | 36 | 88 | nothing on the page; only its white ground and height feed palette and rhythm. The axes show it: pixels 36, type 0 |
+| `parity/signal-a-studio` (layout rebuilt from `guide`, live type) | signal-a.studio | **79** | 66 | 100 | every box, rule and word placed; stand-in typefaces and CSS showreel art. Worst bands: statement 41, footer 37, hero 44 |
+| `parity/signal-a-studio` (same frame, artwork drawn in code) | signal-a.studio | **86** | 77 | 99 | hero and statement drawn as SVG type at the measured word boxes; showreel still drawn by script; footer rules, headings and marquee moved to their measured pixels. Worst bands: statement 60, footer 63, hero 68 |
 
-The second row is the honest shape of a rebuild: it matches the frame and still falls 13 points short,
-because the reference sets its hero and statement as images and its showreel as video. A blank page
-with the right height can reach 51 — read the axes, not only the total; pixels and type are where a
-real build separates from an empty one.
+The third row is the honest shape of a rebuild that draws its own artwork: it moved 7 points, and
+still falls 6 short of 92. The reference's headline, statement and showreel are images or film, and
+its typeface is not a free face; drawn ink now scores like a photo, but it is not the same pixels. A
+blank page with the right height can reach 51 — read the axes, not only the total; pixels and type
+are where a real build separates from an empty one.
 
 So state the target before you build, and put it in `BRIEF.md`:
 
-- **Structure parity (~70–85):** same frame, grid, type scale, colour, rhythm, labels. New artwork,
-  new words. This is the honest target for build-it-yourself work, and it is already far beyond the
-  deck alone.
+- **Structure parity (~70–85):** same frame, grid, type scale, colour, rhythm, labels, with live
+  type and simple stand-ins. This is the honest target for build-it-yourself work, and it is already
+  far beyond the deck alone.
+- **Drawn parity (~80–90):** the same frame plus original artwork drawn in code at the artwork boxes
+  — SVG/canvas type, shapes, a generated still. The signal-a-studio rebuild reached 86 this way. It
+  stops short of 92 because the typeface and the still are originals, not the reference's files.
 - **Asset parity (92+):** the reference's own photographs, video and type files are used, in a study
   copy that is never republished. Only this can clear 92 on a page whose subject is an image, a
   headline baked as an image, or a film.
@@ -71,8 +86,9 @@ So state the target before you build, and put it in `BRIEF.md`:
 It reads one 1440px-wide render at one moment against this one reference. It cannot judge craft,
 motion, sound, mobile, accessibility, or whether the page is any good on its own; a page with its own
 strong art direction will score low here, and for parity that is the correct answer, not a verdict on
-the page. And 92 on a page like signal-a.studio cannot be reached by better CSS — the artwork itself
-is the remaining gap. Say that in the answer instead of grinding the layout.
+the page. And 92 on a page like signal-a.studio cannot be reached by better CSS — the remaining gap
+is the reference's own artwork and typefaces, or an original graphic so close that only assets
+separate the two. Say that in the answer instead of grinding the layout.
 
 ### Rules
 
@@ -93,3 +109,6 @@ is the remaining gap. Say that in the answer instead of grinding the layout.
 8. **Score a copy the way the reference was read.** Same 8s intro wait, same pointer sweep, same
    scroll, same shot from the top. A copy read at a different moment scores 20 points lower for no
    reason. WebGL scenes and video need the same GPU flags as the capture.
+9. **Draw the artwork; never grey-box it.** When `guide` prints `ARTWORK TO DRAW`, the reference has
+   an image where a rebuild has no photo. Draw an original graphic in code at that box — type,
+   shapes, a generated still — so the ink is real. The score counts drawn ink like a photograph.
