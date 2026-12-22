@@ -2,7 +2,7 @@
 name: tasty
 description: "Design skill for building award-level websites that look made by a studio with a point of view, not generated — and for recreating a reference site or a named studio's look. Use when the user asks for a new site, landing page, microsite, portfolio or brand page; when they point at an inspiration site; when they name a studio such as National Design Studio or Active Theory; or when they give a loose direction like 3D, animated, luxury or editorial. Tasty deals a complete card from a 85-million-combination deck so no two builds look alike, locks a brief, makes the hero a poster, gates the result, measures clones against the reference, and ships finished pages — a 3D stage, generated sound, a work modal and a real load screen are built, not promised."
 argument-hint: "<what to build> | --inspo <url> | --studio <id> | --direction \"<words>\" | study <url> | match <spec> <page> | check <page.html> | worlds"
-version: 6.9.0
+version: 6.10.0
 metadata:
   license: MIT
   built_on:
@@ -329,6 +329,14 @@ Four things that make it a room and not a canvas behind a stack of sections:
     where the visitor left it. Keep the hash short and readable (`#nw`, `#3`), listen for
     `hashchange`, and never let a bad hash break the page: fall back to the opening state. A stage
     with no addressable state is a toy that forgets.
+
+14. **A stage page must print as its words.** With scripting on, `.script` is clipped off-screen and the
+    canvas prints as an empty or black box, so a visitor who prints the page gets a blank sheet. End
+    the stylesheet with a print block: hide the place layer and the controls (`@media print {
+    .place, #ui { display: none !important; } }`), let `.script` out of its clip (`position: static;
+    left: auto; width: auto; height: auto; overflow: visible; clip-path: none; max-width: 70ch`),
+    and set paper colours (`background: var(--ink); color: var(--ground);` — never a literal hex, or
+    F1 fails). To test: print preview the page; the headings and every word must be on the paper.
 
 What to refuse: a scrollbar behind a fixed canvas, a fake "scroll down" hint on a page that cannot
 scroll, a canvas-only page, and any claim of a 1:1 copy — the reference's engine, reels and licensed face
