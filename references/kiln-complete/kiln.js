@@ -5,6 +5,9 @@
 // lit thing in the room — the kiln mouth — answers every step. When the heat reaches
 // the top the firing holds until the hand lets go.
 
+document.documentElement.classList.add('js');
+// reduced motion reaches the scene, not only the stylesheet: no idle breath or lean
+const CALM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 const cv = document.getElementById('fire');
 const gl = cv.getContext('webgl', { alpha: false, antialias: true, depth: true });
 const body = document.body;
@@ -292,7 +295,7 @@ function boot() {
   addEventListener('resize', resize);
 
   const state = { ptr: [0, 0], ease: [0, 0], t0: performance.now() };
-  addEventListener('pointermove', (e) => {
+  if (!CALM) addEventListener('pointermove', (e) => {
     state.ptr[0] = (e.clientX / innerWidth) * 2 - 1;
     state.ptr[1] = 1 - (e.clientY / innerHeight) * 2;
   });
@@ -315,7 +318,7 @@ function boot() {
     const fw = cv.width, fh = cv.height;
     const aspect = fw / fh;
     const portrait = aspect < 0.85;
-    const fov = (portrait ? 42 : 30) + Math.sin(now * 0.00017) * 0.2;
+    const fov = (portrait ? 42 : 30) + Math.sin((CALM ? 0 : now) * 0.00017) * 0.2;
     const eye = [state.ease[0] * 0.3, 0.2 + state.ease[1] * 0.14, portrait ? 8.2 : 6.4];
     const look = [state.ease[0] * 0.1, 0.1 + state.ease[1] * 0.05, 0];
     const vp = mul(perspective(fov, aspect, 0.1, 60), lookAt(eye, look));
@@ -330,7 +333,7 @@ function boot() {
     gl.enableVertexAttribArray(sap);
     gl.vertexAttribPointer(sap, 2, gl.FLOAT, false, 0, 0);
     gl.uniform2f(SKY.uRes, fw, fh);
-    gl.uniform1f(SKY.uTime, now);
+    gl.uniform1f(SKY.uTime, CALM ? 0 : now);
     gl.uniform2f(SKY.uPtr, state.ease[0], state.ease[1]);
     gl.uniform1f(SKY.uHeat, heat);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
