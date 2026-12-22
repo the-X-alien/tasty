@@ -1,0 +1,56 @@
+<!doctype html>
+<!-- tasty: world=tide family=signage archetype=stage type=geist colour=night-teal motion=direct signature=tide-harbour structure=manipulable-index constraint=one-harbour combo=tide-at display="Geist" ground="#06090c" ink="#eef2f0" -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tide — drag the night across the harbour</title>
+<meta name="description" content="Tide is a demo ferry crossing. Drag the night from dusk to dawn and watch the harbour change.">
+<meta name="tasty-stamp" content="world=tide mode=one-stage structure=manipulable-index constraint=one-harbour combo=tide-at-drag">
+<link rel="preload" href="assets/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/GeistMono-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="place" data-tasty="place" data-light="dusk-to-dawn">
+  <canvas id="harbour" data-tasty="signature" aria-label="A drawn harbour that moves from dusk to dawn as the night is dragged"></canvas>
+</div>
+
+<main id="ui">
+  <header class="bar">
+    <h1 class="mark">Tide</h1>
+    <p class="meta">Ferry timetable &middot; cross on the hour</p>
+  </header>
+
+  <div class="spacer" aria-hidden="true"></div>
+
+  <div class="night" id="night" data-tasty="structure" data-manip="drag">
+    <div class="track" id="track" role="slider" tabindex="0" aria-label="The night, from dusk to dawn"
+         aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="20:00, dusk">
+      <span class="rail" aria-hidden="true"></span>
+      <span class="knob" id="knob" aria-hidden="true"></span>
+    </div>
+    <div class="ends" aria-hidden="true"><span>Dusk</span><span>Dawn</span></div>
+  </div>
+
+  <p class="say" id="say" aria-live="polite">20:00 &middot; Dusk. Drag the night to the right.</p>
+</main>
+
+<section class="script">
+  <article>
+    <h2>Tide &mdash; a demo ferry crossing</h2>
+    <p>The last crossing leaves at 20:00 and the first comes back at 06:00. Drag the night along the track to move from dusk to dawn. The harbour, the moon and the water move with it.</p>
+  </article>
+  <article>
+    <h2>Timetable</h2>
+    <p>Dusk at 20:00. Low water at 22:30. Midnight crossing at 00:00. First light at 05:20. Dawn at 06:00. The crossing takes forty minutes and runs every hour on the hour.</p>
+  </article>
+  <article>
+    <h2>Office</h2>
+    <p>Write to <a href="mailto:office@tide.example">office@tide.example</a> to hold a place. Tide is demo content.</p>
+  </article>
+</section>
+
+<script src="tide.js"></script>
+</body>
+</html>
