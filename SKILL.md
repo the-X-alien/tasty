@@ -2,7 +2,7 @@
 name: tasty
 description: "Design skill for building award-level websites that look made by a studio with a point of view, not generated — and for recreating a reference site or a named studio's look. Use when the user asks for a new site, landing page, microsite, portfolio or brand page; when they point at an inspiration site; when they name a studio such as National Design Studio or Active Theory; or when they give a loose direction like 3D, animated, luxury or editorial. Tasty deals a complete card from a 85-million-combination deck so no two builds look alike, locks a brief, makes the hero a poster, gates the result, measures clones against the reference, and ships finished pages — a 3D stage, generated sound, a work modal and a real load screen are built, not promised."
 argument-hint: "<what to build> | --inspo <url> | --studio <id> | --direction \"<words>\" | study <url> | match <spec> <page> | check <page.html> | worlds"
-version: 6.7.0
+version: 6.9.0
 metadata:
   license: MIT
   built_on:
@@ -314,6 +314,21 @@ Four things that make it a room and not a canvas behind a stack of sections:
     display: none; }`. To test: disable JavaScript in the browser and read the page; you must
     see the headings and the words, and no dead controls. `scripts/lint-stage.mjs` fails a folder
     with a hard `class="js"` on `<html>` or a bare `.script` rule that hides the words.
+
+12. **Reduced motion must reach the script, not only the stylesheet.** A CSS `prefers-reduced-motion`
+    block stops transitions; it does not stop the canvas breathing, the pointer lean or a shader that
+    moves with time. Read the setting at the top of the script (`const CALM = matchMedia('(prefers-
+    reduced-motion: reduce)').matches;`), freeze the time you feed the scene (`const t = CALM ? 0 :
+    now - t0;`), skip the ambient pointer listener when calm, and keep only the answer to the
+    visitor's own control. A direct drag or scrub may still change the scene; idle motion must stop.
+    `scripts/lint-stage.mjs` prints a NOTE when a script animates and never reads the setting.
+
+13. **Let the visitor share the state they made.** If the page turns on one value — a frame, a wind, a
+    time, a word — keep that value in the address (`history.replaceState(null, '', '#' + key)` on
+    every change) and read it back on load, so a reload, a bookmark or a pasted link opens the page
+    where the visitor left it. Keep the hash short and readable (`#nw`, `#3`), listen for
+    `hashchange`, and never let a bad hash break the page: fall back to the opening state. A stage
+    with no addressable state is a toy that forgets.
 
 What to refuse: a scrollbar behind a fixed canvas, a fake "scroll down" hint on a page that cannot
 scroll, a canvas-only page, and any claim of a 1:1 copy — the reference's engine, reels and licensed face
@@ -708,6 +723,7 @@ So state the target before you build, and put it in `BRIEF.md`:
 - `references/awwwards.md` — the study of award winners: twelve mechanisms, landmark sites, what wins and what dates
 - `references/studios.md` — fourteen studio systems and how to use one without copying it
 - `references/clone.md` — capture a reference (`study`), write `CLONE.md`, score with `match`, iterate to 92+
+- `references/tide-complete/`, `references/static-complete/`, `references/kiln-complete/`, `references/reel-complete/`, `references/specimen-complete/`, `references/orbit-complete/` — six pages built from the skill alone to test it, one verb each: drag, scrub, hold, step, type, turn
 - `references/directions.md` — loose words → rules and slop lists; the 3D playbook
 - `references/specs/` — saved reference captures (`study`) so the agent never re-researches
 - `scripts/deck.mjs` — the deck data: archetypes, type pairs, colour logics, motions, materials, grids, directions, studios, structures (with the winner that sets the bar for each)
