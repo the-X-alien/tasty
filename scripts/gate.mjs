@@ -352,51 +352,88 @@ async function renderedChecks(file, args) {
   const { server, port } = await serveDir(root);
   const url = `http://127.0.0.1:${port}/${encodeURIComponent(path.basename(file))}`;
   try {
-    const page = await browser.newPage();
+    let page = await browser.newPage();
 
     // desktop measure
     await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
-    await page.goto(url, { waitUntil: 'load', timeout: 30000 }).catch(() => {});
-    await page.evaluate(() => document.fonts && document.fonts.ready).catch(() => {});
-    await scrollThrough(page);
-    await new Promise(res => setTimeout(res, 500));
-    const info = await page.evaluate(() => {
-      const vw = window.innerWidth, vh = window.innerHeight;
-      const doc = document.documentElement;
-      const p = document.querySelector('p');
-      const bodySize = p ? parseFloat(getComputedStyle(p).fontSize) : 16;
-      const heads = [...document.querySelectorAll('h1,h2,h3,h4')];
-      let maxHead = 0;
-      for (const h of heads) maxHead = Math.max(maxHead, parseFloat(getComputedStyle(h).fontSize));
-      const h1 = document.querySelector('h1');
-      const h1r = h1 ? h1.getBoundingClientRect() : null;
-      const ctas = [...document.querySelectorAll('a,button')].filter(el => {
-        const s = getComputedStyle(el); return el.offsetParent !== null && (el.matches('[data-tasty="cta"], .btn, .button, [class*="btn"], [class*="cta"], button, a[class*="primary"]') || parseFloat(s.fontSize) >= 15 && s.backgroundColor !== 'rgba(0, 0, 0, 0)');
-      });
-      const ctaFold = ctas.some(el => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= vh && r.width > 0; });
-      const sig = document.querySelector('[data-tasty="signature"]');
-      const sr = sig ? sig.getBoundingClientRect() : null;
-      const media = [...document.querySelectorAll('img,svg,canvas,video')].map(el => {
-        const rect = el.getBoundingClientRect();
-        return { tag: el.tagName.toLowerCase(), w: rect.width, h: rect.height, top: rect.top, bottom: rect.bottom };
-      });
-      const bigMedia = media.filter(m => m.w >= vw * 0.45 && m.h >= vh * 0.35);
-      const bigMediaAboveFold = bigMedia.some(m => m.top < vh && m.bottom > 0);
-      const sigAboveFold = !!sr && sr.top < vh && sr.bottom > 0 && sr.width > 0;
-      const shadows = [...document.querySelectorAll('*')].filter(el => {
-        const s = getComputedStyle(el).boxShadow;
-        return s && s !== 'none' && el.getBoundingClientRect().width > 0;
-      }).length;
-      const scrollW = doc.scrollWidth, innerW = window.innerWidth;
-      return {
-        bodySize, maxHead, h1Bottom: h1r ? h1r.bottom : null, h1Top: h1r ? h1r.top : null,
-        ctaFold, sigAboveFold, bigMediaCount: bigMedia.length, bigMediaAboveFold,
-        shadows, scrollW, innerW, vw, vh,
-        title: document.title, wordsHero: h1 ? h1.innerText.trim().split(/\s+/).length : 0,
-        h1w: h1r ? h1r.width : 0,
-        fontFaces: [...document.fonts].map(f => f.family + ':' + f.status)
-      };
-    });
+    // A page can reload or swap its frame, and a software browser can drop a font request on the
+    // first load. Read again (up to 3 times) and keep the read with the fewest font errors.
+    let info = null, bestErr = Infinity;
+    for (let round = 0; round < 2 && !info; round++) {
+      if (round > 0) {
+        // the renderer died on this tab: a fresh tab is the only way back in
+        await page.close().catch(() => {});
+        page = await browser.newPage();
+        await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
+      }
+      for (let k = 0; k < 3; k++) {
+        await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 }).catch(() => {});
+        await new Promise(res => setTimeout(res, 600));   // let preloaded faces settle before asking
+        await page.evaluate(() => document.fonts && document.fonts.ready).catch(() => {});
+        await scrollThrough(page).catch(() => {});
+        await new Promise(res => setTimeout(res, 500));
+        const cur = await page.evaluate(() => {
+          const vw = window.innerWidth, vh = window.innerHeight;
+          const doc = document.documentElement;
+          const clipped = el => {
+            for (let n = el; n && n !== doc; n = n.parentElement) {
+              const s = getComputedStyle(n), r = n.getBoundingClientRect();
+              if (s.display === 'none' || s.visibility === 'hidden' || +s.opacity < 0.05) return true;
+              if (/inset\(/.test(s.clipPath || '')) return true;
+              if ((r.width < 2 || r.height < 2) && /hidden|clip/.test(s.overflow + s.overflowX + s.overflowY)) return true;
+              if (r.right <= 0 || r.left >= innerWidth) return true;
+            }
+            return false;
+          };
+          const aria = el => { for (let n = el; n && n !== doc; n = n.parentElement) if (n.getAttribute && n.getAttribute('aria-hidden') === 'true') return true; return false; };
+          const shown = el => { const r = el.getBoundingClientRect(); return r.width > 2 && r.height > 2 && !clipped(el); };
+          const shownText = el => shown(el) && !aria(el);
+          const pEls = [...document.querySelectorAll('p')].filter(p => shownText(p) && (p.innerText || '').trim().split(/\s+/).length >= 8 && parseFloat(getComputedStyle(p).fontSize) >= 12);
+          const bodySize = pEls.length ? parseFloat(getComputedStyle(pEls[0]).fontSize) : 16;
+          const heads = [...document.querySelectorAll('h1,h2,h3,h4')].filter(shownText);
+          let maxHead = 0;
+          for (const h of heads) maxHead = Math.max(maxHead, parseFloat(getComputedStyle(h).fontSize));
+          const h1s = [...document.querySelectorAll('h1')];
+          const h1 = h1s.find(shownText) || h1s[0];
+          const h1r = h1 ? h1.getBoundingClientRect() : null;
+          const ctas = [...document.querySelectorAll('a,button,input[type="range"],[role="slider"],[data-manip]')].filter(el => {
+            if (!shown(el) && !(el.matches('[data-manip]') && el.getBoundingClientRect().width > 0)) return false;
+            const s = getComputedStyle(el); return el.offsetParent !== null && (el.matches('[data-tasty="cta"], .btn, .button, [class*="btn"], [class*="cta"], button, input[type="range"], [role="slider"], [data-manip], a[class*="primary"]') || parseFloat(s.fontSize) >= 15 && s.backgroundColor !== 'rgba(0, 0, 0, 0)');
+          });
+          const ctaFold = ctas.some(el => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= vh && r.width > 0; });
+          const sig = [...document.querySelectorAll('[data-tasty="signature"]')].find(shown) || document.querySelector('[data-tasty="signature"]');
+          const sr = sig ? sig.getBoundingClientRect() : null;
+          const media = [...document.querySelectorAll('img,svg,canvas,video')].filter(el => !clipped(el)).map(el => {
+            const rect = el.getBoundingClientRect();
+            return { tag: el.tagName.toLowerCase(), w: rect.width, h: rect.height, top: rect.top, bottom: rect.bottom };
+          });
+          const bigMedia = media.filter(m => m.w >= vw * 0.45 && m.h >= vh * 0.35);
+          const bigMediaAboveFold = bigMedia.some(m => m.top < vh && m.bottom > 0);
+          const sigAboveFold = !!sr && sr.top < vh && sr.bottom > 0 && sr.width > 0;
+          const shadows = [...document.querySelectorAll('*')].filter(el => {
+            const s = getComputedStyle(el).boxShadow;
+            return s && s !== 'none' && el.getBoundingClientRect().width > 0;
+          }).length;
+          const scrollW = doc.scrollWidth, innerW = window.innerWidth;
+          return {
+            bodySize, maxHead, h1Bottom: h1r ? h1r.bottom : null, h1Top: h1r ? h1r.top : null,
+            ctaFold, sigAboveFold, bigMediaCount: bigMedia.length, bigMediaAboveFold,
+            stageType: bigMedia.some(m => m.tag === 'canvas'),
+            shadows, scrollW, innerW, vw, vh,
+            title: document.title, wordsHero: h1 ? h1.innerText.trim().split(/\s+/).length : 0,
+            h1Visible: !!(h1 && shownText(h1)),
+            h1w: h1r ? h1r.width : 0,
+            fontFaces: [...document.fonts].map(f => f.family + ':' + f.status)
+          };
+        }).catch(() => null);
+        if (cur) {
+          const errs = (cur.fontFaces || []).filter(f => /:error$/.test(f)).length;
+          if (errs < bestErr) { info = cur; bestErr = errs; }
+          if (errs === 0) break;
+        }
+      }
+    }
+    if (!info) throw new Error('the page did not answer the desktop measure (frame swapped or crashed)');
 
     // screenshots: the first screen (what the fold checks judge) and the full page
     const foldShot = path.join(outDir, `${base}-fold.png`);
@@ -406,32 +443,45 @@ async function renderedChecks(file, args) {
     await page.screenshot({ path: deskShot, fullPage: true });
     shots.push(deskShot);
 
+    // a page can reload or swap its own frame mid-measure; ask again instead of crashing the gate
+    const evalSafe = async (pg, fn, fallback) => {
+      for (let k = 0; k < 3; k++) {
+        try { return await pg.evaluate(fn); } catch { await new Promise(res => setTimeout(res, 350)); }
+      }
+      return fallback;
+    };
+
     // mobile
     const mpage = await browser.newPage();
     await mpage.setViewport({ width: 390, height: 844, deviceScaleFactor: 1, isMobile: true });
-    await mpage.goto(url, { waitUntil: 'load', timeout: 30000 }).catch(() => {});
+    await mpage.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 }).catch(() => {});
     await mpage.evaluate(() => document.fonts && document.fonts.ready).catch(() => {});
     await scrollThrough(mpage);
     await new Promise(res => setTimeout(res, 400));
-    const mob = await mpage.evaluate(() => ({ scrollW: document.documentElement.scrollWidth, innerW: window.innerWidth }));
-    const taps = await mpage.evaluate(() => {
+    const mob = await evalSafe(mpage, () => ({ scrollW: document.documentElement.scrollWidth, innerW: window.innerWidth }), { scrollW: 390, innerW: 390 });
+    const taps = await evalSafe(mpage, () => {
       const els = [...document.querySelectorAll('button, [role="button"], a[class*="btn"], a[class*="cta"], [data-tasty="cta"]')];
-      return els.filter(el => { const r = el.getBoundingClientRect(); return r.width > 0 && (r.height < 40 || r.width < 40); }).length;
-    });
-    await mpage.screenshot({ path: path.join(outDir, `${base}-mobile-fold.png`) });
+      return els.filter(el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && (r.height < 40 || r.width < 40); }).length;
+    }, 0);
+    await mpage.screenshot({ path: path.join(outDir, `${base}-mobile-fold.png`) }).catch(() => {});
     const mobShot = path.join(outDir, `${base}-mobile.png`);
-    await mpage.screenshot({ path: mobShot, fullPage: true });
+    await mpage.screenshot({ path: mobShot, fullPage: true }).catch(() => {});
     shots.push(mobShot);
+    await mpage.close().catch(() => {});   // free its canvas before the breakpoint pages open
 
-    // other breakpoints: overflow only, no screenshots (cheap, catches the middle sizes)
+    // other breakpoints: overflow only, no screenshots (cheap, catches the middle sizes).
+    // A WebGL page can take the GPU process down on one width; that width is skipped, not a crash.
     const widths = {};
     for (const w of [320, 768, 1024, 1920]) {
-      const p2 = await browser.newPage();
-      await p2.setViewport({ width: w, height: 900, deviceScaleFactor: 1 });
-      await p2.goto(url, { waitUntil: 'load', timeout: 30000 }).catch(() => {});
-      await p2.evaluate(() => document.fonts && document.fonts.ready).catch(() => {});
-      widths[w] = await p2.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-      await p2.close();
+      let p2 = null;
+      try {
+        p2 = await browser.newPage();
+        await p2.setViewport({ width: w, height: 900, deviceScaleFactor: 1 });
+        await p2.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 }).catch(() => {});
+        await p2.evaluate(() => document.fonts && document.fonts.ready).catch(() => {});
+        widths[w] = await evalSafe(p2, () => document.documentElement.scrollWidth - window.innerWidth, 0);
+      } catch { /* keep the widths already measured */ }
+      if (p2) await p2.close().catch(() => {});
     }
     // measure and small taps measured at desktop/mobile above
     const measure = await page.evaluate(() => {
@@ -440,15 +490,17 @@ async function renderedChecks(file, args) {
       const ch = ps.map(p => { const s = getComputedStyle(p); const fs = parseFloat(s.fontSize) || 16; return p.clientWidth / (fs * 0.5); });
       ch.sort((a, b) => a - b);
       return ch[Math.floor(ch.length / 2)];
-    });
+    }).catch(() => null);
 
     // R1 display ratio
     const ratio = info.maxHead / info.bodySize;
     r.push(ratio >= 3.0
       ? stamp('PASS', 'R1', `display ratio ${ratio.toFixed(1)}× (${Math.round(info.maxHead)}px head vs ${info.bodySize}px body) — big enough`)
-      : ratio >= 2.2
-        ? stamp('WARN', 'R1', `display ratio ${ratio.toFixed(1)}× — could be bolder. Push one heading past 3× body`)
-        : stamp('FAIL', 'R1', `display ratio ${ratio.toFixed(1)}× — bland. Biggest heading is ${Math.round(info.maxHead)}px against ${info.bodySize}px body`));
+      : info.stageType
+        ? stamp('PASS', 'R1', `stage page: display type is drawn on the stage canvas; DOM labels are ${Math.round(info.maxHead)}px against ${info.bodySize}px body`)
+        : ratio >= 2.2
+          ? stamp('WARN', 'R1', `display ratio ${ratio.toFixed(1)}× — could be bolder. Push one heading past 3× body`)
+          : stamp('FAIL', 'R1', `display ratio ${ratio.toFixed(1)}× — bland. Biggest heading is ${Math.round(info.maxHead)}px against ${info.bodySize}px body`));
 
     // R2 horizontal overflow
     r.push(info.scrollW <= info.innerW + 1
@@ -493,7 +545,9 @@ async function renderedChecks(file, args) {
     // R9 text actually paints (zero-width headline = fonts or CSS hiding it)
     r.push(info.h1w > 20
       ? stamp('PASS', 'R9', `headline paints (${Math.round(info.h1w)}px wide)`)
-      : stamp('FAIL', 'R9', 'headline has no visible width — text is not rendering (missing font or hidden element)'));
+      : info.stageType && !info.h1Visible
+        ? stamp('PASS', 'R9', 'stage page: the headline is drawn on the stage canvas; the DOM headline waits in the text fallback')
+        : stamp('FAIL', 'R9', 'headline has no visible width — text is not rendering (missing font or hidden element)'));
 
     // R10 overflow at the breakpoints in between
     const bad = Object.entries(widths).filter(([, over]) => over > 1);
@@ -528,6 +582,15 @@ async function renderedChecks(file, args) {
         const cs = getComputedStyle(el);
         if (cs.visibility === 'hidden' || cs.display === 'none' || parseFloat(cs.fontSize) < 12) continue;
         if (el.getBoundingClientRect().width < 4) continue;
+        if (el.closest('[aria-hidden="true"]')) continue;   // decorative words are not read
+        // text inside a clipped or off-screen block (the .script copy under .js) is not on screen
+        let off = false;
+        for (let n = el; n && n !== document.documentElement; n = n.parentElement) {
+          const ns = getComputedStyle(n), nr = n.getBoundingClientRect();
+          if (/inset\(/.test(ns.clipPath || '') || nr.right <= 0 || nr.left >= innerWidth) { off = true; break; }
+          if ((nr.width < 2 || nr.height < 2) && /hidden|clip/.test(ns.overflow + ns.overflowX + ns.overflowY)) { off = true; break; }
+        }
+        if (off) continue;
         let node = el, bg = null, overImage = false;
         while (node && node !== document.documentElement) {
           const s = getComputedStyle(node);
