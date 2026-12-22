@@ -45,6 +45,8 @@ function mul(a, b) {
 }
 function transM(x, y, z) { const m = new Float32Array(16); m[0] = m[5] = m[10] = m[15] = 1; m[12] = x; m[13] = y; m[14] = z; return m; }
 function scaleM(x, y, z) { const m = new Float32Array(16); m[0] = x; m[5] = y; m[10] = z; m[15] = 1; return m; }
+function rotX(a) { const c = Math.cos(a), s = Math.sin(a), m = new Float32Array(16); m[0] = 1; m[5] = c; m[6] = s; m[9] = -s; m[10] = c; m[15] = 1; return m; }
+function rotY(a) { const c = Math.cos(a), s = Math.sin(a), m = new Float32Array(16); m[0] = c; m[2] = -s; m[5] = 1; m[8] = s; m[10] = c; m[15] = 1; return m; }
 
 const VS_SKY = `
 attribute vec2 aPos;
@@ -168,7 +170,20 @@ function boot() {
 
   const input = document.getElementById('word');
   const measure = document.getElementById('measureLine');
-  let word = (input && input.value) || 'Harbour';
+  // read the word back from the address; a bad hash leaves the opening word
+  function wordFromHash() {
+    const raw = (location.hash || '').replace('#', '');
+    if (!raw) return null;
+    try {
+      const t = decodeURIComponent(raw).trim().slice(0, 24);
+      return t || null;
+    } catch (e) {
+      return null;
+    }
+  }
+  const opened = wordFromHash();
+  let word = opened || (input && input.value) || 'Harbour';
+  if (input && opened) input.value = opened;
 
   function paint() {
     const W = sheet.width, H = sheet.height;
@@ -208,6 +223,10 @@ function boot() {
     const at100 = Math.round(ctx.measureText(text).width);
     const n = [...text].length;
     measure.textContent = `${n} ${n === 1 ? 'letter' : 'letters'} · ${at100} px wide at 100 px · three weights`;
+    // the word you typed lives in the address: #Harbour opens on Harbour
+    const clean = text.trim();
+    const key = clean ? '#' + encodeURIComponent(clean) : '';
+    if (key && location.hash !== key && history.replaceState) history.replaceState(null, '', key);
   }
 
   function resize() {
@@ -222,6 +241,12 @@ function boot() {
     input.addEventListener('input', () => { word = input.value; paint(); });
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
   }
+
+  addEventListener('hashchange', () => {
+    const w = wordFromHash();
+    if (w) { word = w; if (input) input.value = w; }
+    paint();   // a bad hash is written back as the word on screen
+  });
 
   const state = { ptr: [0, 0], ease: [0, 0], t0: performance.now() };
   if (!CALM) addEventListener('pointermove', (e) => {
@@ -277,7 +302,12 @@ function boot() {
     gl.bindTexture(gl.TEXTURE_2D, tex);
     const wallW = portrait ? 3.4 : 5.6;
     const wallH = wallW * (820 / 1400);
-    gl.uniformMatrix4fv(TEX.uModel, false, mul(transM(0, 0.05, 0), scaleM(wallW, wallH, 1)));
+    // depth: the wall leans with the pointer and sways a little when idle;
+    // reduced motion stops the sway and the lean
+    const sway = CALM ? 0 : Math.sin(now * 0.00029) * 0.024;
+    const turn = state.ease[0] * 0.12 + sway;
+    const lean = -state.ease[1] * 0.10 + (CALM ? 0 : Math.sin(now * 0.00021) * 0.012);
+    gl.uniformMatrix4fv(TEX.uModel, false, mul(transM(0, 0.05, 0), mul(rotY(turn), mul(rotX(lean), scaleM(wallW, wallH, 1)))));
     gl.drawArrays(gl.TRIANGLES, 0, 6);
 
     // a thin rule of light: the wall's edge, and dust in the lamp
@@ -333,7 +363,7 @@ function boot() {
   }
   sheet._painted = true;
 
-  window.__measure = { repaint: paint, get word() { return word; } };
+  window.__measure = { repaint: paint, get word() { return word; }, get hash() { return location.hash; } };
 }
 
 if (gl) boot();

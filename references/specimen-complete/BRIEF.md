@@ -19,8 +19,13 @@ The wall is sized to the frame before it is drawn: 3.7 units wide in portrait, 5
 `data-manip="type"`; a real `<input type="text">` sits inside it; the measure line (`aria-live`)
 reports letters and width at 100 px.
 
-**Motion:** the wall is still; the only motion is the lamp's breath on the field of view and pointer lean.
-Reduced motion stops both.
+**Address:** the typed word is kept in the hash (`#Harbour`, `#Kiln`), written on every keystroke
+and read back on load and on `hashchange`. A malformed or empty hash leaves the word on screen.
+
+**Depth:** the wall leans with the pointer and sways a little when idle.
+
+**Motion:** the wall is still; the only motion is the lamp's breath on the field of view, the pointer
+lean and the idle sway. Reduced motion stops all three.
 
 **Gate:** 0 FAIL, 0 WARN, 1 NOTE (F31 — a specimen is not a place).
 
