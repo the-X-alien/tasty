@@ -4,9 +4,12 @@
   as an empty box. Rule 14 now says every stage page ends with a print block: hide the place layer
   and the controls, bring `.script` back as plain text with paper colours from the tokens.
 - **`references/dusk-complete/`** — a tenth page built from the skill alone, with **turn**: a round
-  clock hand moves one rooftop through seven hours, 16:00 to 22:22, with a drawn clock, stars that
+  clock hand moves one rooftop through seven hours, 16:00 to 22:00, with a drawn clock, stars that
   grow, lamps that come on at 18:00, the hour in the address (`#19`) and a print block. A bad hash
   (`#zz`) leaves the hour where it was. Gate: **0 FAIL, 0 WARN, 0 NOTE, 31 PASS**; lint **PASS**.
+- **`scripts/lint-stage.mjs` check 6**: a page whose `.js` hides `.script` and whose stylesheet has
+  no print block that brings the words back now fails the lint. Print blocks were added to the ten
+  earlier pages; the linter reads **11 PASS**.
 - **SKILL.md §2.9 now has fourteen rules**; 14 is print.
 - Version 6.10.0.
 
