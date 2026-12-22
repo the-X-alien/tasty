@@ -1,0 +1,82 @@
+<!doctype html>
+<!-- tasty: world=nightreel family=monumental archetype=chapter-book type=one-typeface colour=blackout-neon motion=scroll-scrub signature=thread-gl constraint=one-typeface structure=thread-scrub combo=starter display="Geist" ground="#000000" ink="#f2eee7" -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>[Subject] — design, motion and code, by one person</title>
+<meta name="description" content="[One plain sentence: what this is and who makes it.]">
+<meta name="theme-color" content="#000000">
+<link rel="preload" href="assets/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="gl" aria-hidden="true" data-tasty="signature"></canvas>
+<div id="scroll" aria-hidden="true"></div>
+
+<main id="ui">
+  <header class="top">
+    <a class="mark" href="#chapter-1" data-jump="0" aria-label="[Subject] — back to the start">
+      <span class="mark-line" aria-hidden="true"></span>
+      <span class="mark-word">[Subject]</span>
+    </a>
+    <p class="counter mono" aria-live="polite"><span id="count-now">00</span><span class="counter-sep">/</span><span>05</span></p>
+    <button class="index-btn mono" id="index-btn" aria-expanded="false" aria-controls="index">Index</button>
+  </header>
+
+  <section class="intro" id="intro">
+    <p class="intro-kicker mono">Design · Motion · Code</p>
+    <h1 class="intro-title">[Subject] — [one line about the work, twelve words at most].</h1>
+  </section>
+
+  <section class="chapter" id="chapter" aria-live="polite">
+    <div class="ch-meta mono"><span class="ch-num" id="ch-num">01</span><span class="ch-rule"></span><span>Chapter</span></div>
+    <h2 class="ch-title" id="ch-title"></h2>
+    <p class="ch-line" id="ch-line" hidden></p>
+    <dl class="ch-stats" id="ch-stats" hidden></dl>
+  </section>
+
+  <section class="finale" id="finale">
+    <p class="finale-kicker mono">[Role] · [Role] · [Role]</p>
+    <h2 class="finale-title">One person. <em>One thread.</em></h2>
+  </section>
+
+  <nav class="rail" id="rail" aria-label="Chapters"><i class="rail-fill" aria-hidden="true"></i></nav>
+
+  <p class="cue mono" id="cue" aria-hidden="true">Scroll</p>
+
+  <div class="scrub" id="scrub" data-tasty="structure" data-manip="scrub">
+    <label class="scrub-k mono" for="scrub-range">Scrub</label>
+    <input class="scrub-range" id="scrub-range" type="range" min="0" max="1000" step="1" value="0" aria-label="Scrub through the page">
+  </div>
+</main>
+
+<!-- The words live in the DOM, so a reader without scripts still gets the whole page. -->
+<section class="script" id="script" aria-label="Chapters, as text">
+  <article id="chapter-1"><h2>01 · One person</h2><p>[What you do, in your own words. No adjectives you would not say out loud.]</p></article>
+  <article id="chapter-2"><h2>02 · The turn</h2><p>[What changed, and why it matters to the visitor.]</p></article>
+  <article id="chapter-3"><h2>03 · The work</h2><p>[Three projects, named, with what you did on each.]</p></article>
+  <article id="chapter-4"><h2>04 · Shipped</h2><p>[Real numbers: years, launches, clients. Only what is true.]</p></article>
+  <article id="chapter-5"><h2>05 · What’s next</h2><p>[The one action: a mail address that a person reads.]</p></article>
+</section>
+
+<footer class="foot">
+  <div class="ft-bar">
+    <div>
+      <p class="ft-kick mono"><span class="ft-dot" aria-hidden="true"></span>Open for new work</p>
+      <h2 class="ft-title">Let’s build <em>what’s next.</em></h2>
+    </div>
+    <div class="ft-cta">
+      <a class="ft-mail" href="mailto:[email]">[email]<span aria-hidden="true">→</span></a>
+      <p class="ft-meta mono">[City] · [year]</p>
+    </div>
+  </div>
+</footer>
+
+<nav class="index" id="index" aria-label="All chapters" hidden>
+  <ol id="index-list"></ol>
+</nav>
+
+<script src="thread.js" type="module"></script>
+</body>
+</html>
