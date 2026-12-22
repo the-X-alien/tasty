@@ -17,7 +17,11 @@ reading, and water streaks that lean with the force.
 `aria-valuenow` 0–7 and `aria-valuetext` in words; pointer capture turns it by angle, arrow keys
 step it. The chosen wind is kept in the address (`#nw`) and read back on load.
 
-**Reduced motion:** the script reads the setting, freezes time and skips the pointer lean.
+**Depth:** the rose board stands in the room. It turns its face toward the chosen wind, drifts a
+little downwind, leans with the pointer, sways when idle, and takes a side sheen as it turns.
+
+**Reduced motion:** the script reads the setting, freezes time, stops the sway and the pointer
+lean. The board still turns to face the wind you pick.
 
 **Gate:** 0 FAIL, 0 WARN, 0 NOTE.
 

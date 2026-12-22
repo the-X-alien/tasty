@@ -45,6 +45,8 @@ function mul(a, b) {
 }
 function transM(x, y, z) { const m = new Float32Array(16); m[0] = m[5] = m[10] = m[15] = 1; m[12] = x; m[13] = y; m[14] = z; return m; }
 function scaleM(x, y, z) { const m = new Float32Array(16); m[0] = x; m[5] = y; m[10] = z; m[15] = 1; return m; }
+function rotX(a) { const c = Math.cos(a), s = Math.sin(a), m = new Float32Array(16); m[0] = 1; m[5] = c; m[6] = s; m[9] = -s; m[10] = c; m[15] = 1; return m; }
+function rotY(a) { const c = Math.cos(a), s = Math.sin(a), m = new Float32Array(16); m[0] = c; m[2] = -s; m[5] = 1; m[8] = s; m[10] = c; m[15] = 1; return m; }
 
 const VS_SKY = `
 attribute vec2 aPos;
@@ -84,11 +86,14 @@ void main() { vUV = aUV; gl_Position = uMVP * uModel * vec4(aPos, 1.0); }`;
 const FS_TEX = `
 precision highp float;
 uniform sampler2D uMap;
+uniform float uSheen;
 varying vec2 vUV;
 void main() {
   vec4 t = texture2D(uMap, vUV);
   if (t.a < 0.01) discard;
-  gl_FragColor = vec4(t.rgb, t.a);
+  // a side light on the board: it brightens the edge the lamp reaches
+  vec3 col = t.rgb * (1.0 + uSheen * (vUV.x - 0.5));
+  gl_FragColor = vec4(col, t.a);
 }`;
 
 function program(vs, fs) {
@@ -132,7 +137,7 @@ function boot() {
   const skyP = program(VS_SKY, FS_SKY);
   const texP = program(VS_TEX, FS_TEX);
   const SKY = locs(skyP, ['uRes', 'uTime', 'uPtr', 'uWind']);
-  const TEX = locs(texP, ['aPos', 'aUV', 'uMVP', 'uModel', 'uMap']);
+  const TEX = locs(texP, ['aPos', 'aUV', 'uMVP', 'uModel', 'uMap', 'uSheen']);
 
   const fullQ = buffer([-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1]);
   const quadPos = buffer(QUAD.pos), quadUV = buffer(QUAD.uv);
@@ -152,6 +157,7 @@ function boot() {
 
   let index = 0;
   let painted = -1;
+  let yaw = 0;
 
   function paint(i) {
     const W = sheet.width, H = sheet.height;
@@ -339,6 +345,10 @@ function boot() {
     const look = [state.ease[0] * 0.1, 0.1 + state.ease[1] * 0.05, 0];
     const vp = mul(perspective(fov, aspect, 0.1, 60), lookAt(eye, look));
 
+    // the board is an object in the room: it turns its face toward the chosen wind
+    const windRad = index * Math.PI / 4;
+    yaw += (Math.sin(windRad) * 0.30 - yaw) * 0.07;
+
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, fw, fh);
     gl.disable(gl.DEPTH_TEST);
@@ -369,10 +379,18 @@ function boot() {
     gl.uniform1i(TEX.uMap, 0);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, tex);
-    const wallW = portrait ? 3.46 : 4.6;
+    const wallW = portrait ? 3.34 : 4.6;
     const wallH = wallW * (640 / 1024);
-    const model = mul(transM(0, -0.04, 0), scaleM(wallW, wallH, 1));
+    // depth: the board turns toward the wind, leans with the pointer, drifts downwind
+    // and sways a little when idle; reduced motion stops the sway and the lean
+    const sway = CALM ? 0 : Math.sin(now * 0.00031) * 0.035;
+    const turn = yaw + state.ease[0] * 0.16 + sway;
+    const lean = -state.ease[1] * 0.13 + Math.cos(windRad) * 0.03;
+    const driftX = Math.sin(windRad) * 0.12;
+    const driftZ = Math.cos(windRad) * 0.16;
+    const model = mul(transM(driftX, -0.04, driftZ), mul(rotY(turn), mul(rotX(lean), scaleM(wallW, wallH, 1))));
     gl.uniformMatrix4fv(TEX.uModel, false, model);
+    gl.uniform1f(TEX.uSheen, -Math.sin(windRad) * 0.30 - state.ease[0] * 0.18);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
 
     requestAnimationFrame(frame);
