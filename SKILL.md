@@ -2,7 +2,7 @@
 name: tasty
 description: "Design skill for building award-level websites that look made by a studio with a point of view, not generated — and for recreating a reference site or a named studio's look. Use when the user asks for a new site, landing page, microsite, portfolio or brand page; when they point at an inspiration site; when they name a studio such as National Design Studio or Active Theory; or when they give a loose direction like 3D, animated, luxury or editorial. Tasty deals a complete card from a 85-million-combination deck so no two builds look alike, locks a brief, makes the hero a poster, gates the result, measures clones against the reference, and ships finished pages — a 3D stage, generated sound, a work modal and a real load screen are built, not promised."
 argument-hint: "<what to build> | --inspo <url> | --studio <id> | --direction \"<words>\" | study <url> | match <spec> <page> | check <page.html> | worlds"
-version: 6.12.0
+version: 6.13.0
 metadata:
   license: MIT
   built_on:
@@ -136,7 +136,7 @@ reproduce), and a combo that already appears in the log cannot be drawn again.
 - Mode C: `deal --studio <id>` — the studio's full system plus one varied constraint.
 - Mode D: `deal --direction "<words>"` — the deck stays inside the direction's pools and prints its rule and slop list.
 
-**Building a series** (a showcase, a campaign, several demos in one run): keep one shared `tasty-log.json` outside the site folders and pass `--log <path>` to every `deal`, `check` and `log` call, in build order. Each site then clears the ones before it. Each site's own log copy holds only the builds before it, so its gate never compares it with itself.
+**Building a series** (a showcase, a campaign, several demos): keep one shared `tasty-log.json` outside the site folders and pass `--log <path>` to every `deal`, `check` and `log` call, in build order. Each site then clears the ones before it. Each site's own log copy holds only the builds before it, so its gate never compares it with itself.
 
 - Expand each world in one line of your own words.
 - Pick by **fit with the real material**, not by taste alone. Name the pick and one reason.
@@ -191,7 +191,7 @@ Each dealt structure now names its own control (`node scripts/tasty.mjs worlds`)
 
 **The one-line test.** Read the verb of the structure element aloud. If the verb is *open*, it is a disclosure: change the control before you build, not the words. If the verb is *drag*, *turn*, *set*, *pull* or *step*, it is a structure.
 
-The bar to sit beside is not "a nicer accordion". It is a page where the visitor's hand does the work and the content answers.
+The bar is a page where the visitor's hand does the work and the content answers.
 
 ### 2.6 The place test (4.4.0)
 
@@ -417,6 +417,7 @@ Brief fields:
 - **Type**: display family + body family, exact names. Display behavior: size on desktop, tracking, case, line-height. **Display must be ≥ 3× body on desktop** (hard floor, script checks it).
 - **Composition rule**: one sentence (e.g. "text hangs right of centre, picture bleeds off the right edge, never centred").
 - **Signature**: what it is, how it moves, what real thing it shows.
+- **Structure and control**: the dealt structure id, the element that carries it, and the verb the visitor performs (`data-manip`).
 - **Motion**: one idea, easing, reduced-motion behaviour.
 - **Banned for this site**: 4–6 category clichés plus the global bans you might trip on.
 - **Demo line** (when the business, prices or hours are invented): say so at the top and in the footer.
@@ -468,6 +469,7 @@ Look at the screenshots. Fix within 2–3 rounds. Do not proceed while the hero 
 - **Type details:** fluid clamp() sizes, `overflow-wrap: break-word`, negative tracking on display, real measure (55–70ch) on body, links and buttons keyboard-visible (`:focus-visible`).
 - **Container:** capped max-width; at 1920 the gutters grow, the content does not.
 - **Footer:** a real footer for the business: address, phone, hours, "site by". No invented social icons.
+- **Words in the DOM.** A page with a canvas or a fixed stage keeps every word in a `.script` block that shows with scripting off (2.9, rules 9–14).
 
 ### 7. The gate
 
@@ -488,7 +490,7 @@ node scripts/tasty.mjs check index.html --render --log tasty-log.json
 Then log the build and update the brief:
 
 ```
-node scripts/tasty.mjs log --log tasty-log.json --entry '{"subject":"…","world":"monument","family":"monumental","constraintId":"caps-only","signatureId":"wordmark-clip","signatureType":"type","display":"Archivo Black","body":"Archivo","ground":"#f2f1ec","ink":"#0b0b0b","palette":["#f2f1ec","#0b0b0b","#c8452c"],"notes":"…"}'
+node scripts/tasty.mjs log --log tasty-log.json --entry '{"subject":"…","world":"monument","family":"monumental","constraintId":"caps-only","signatureId":"wordmark-clip","signatureType":"type","display":"Archivo Black","body":"Archivo","ground":"#f2f1ec","ink":"#0b0b0b","palette":["#f2f1ec","#0b0b0b","#0c8452c"],"notes":"…"}'
 ```
 
 ---
@@ -546,7 +548,7 @@ Finish covers craft detail: line length, tap size, long pages.
 
 ## After the gate: steer, review, finish
 
-A gate stops bad pages. It does not make a good one. These seven moves do. Each one names a target and one direction — never "make it better". Playbooks for each are in `references/moves.md`.
+A gate stops bad pages. It does not make a good one. These seven moves do. Each names a target and one direction, never "make it better". Playbooks: `references/moves.md`.
 
 | Move | Use when | The one question it answers |
 |---|---|---|
