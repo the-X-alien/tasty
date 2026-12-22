@@ -1,3 +1,31 @@
+## 6.9.0 — a wind you can send, and a state the address keeps
+
+- **The state a visitor makes was lost on reload.** A frame, a wind, a time: none of the stage pages
+  kept it anywhere. Rule 13 now says the chosen value lives in the address (`history.replaceState`
+  on every change, read back on load, `hashchange` listened for, a bad hash falls back to the
+  opening state).
+- **`references/windrose-complete/`** — a ninth page built from the skill alone, with **turn**: a
+  round knob, dragged around its centre or stepped with the arrow keys, moves one weathervane
+  through the eight winds. The rose, the needle, the streaks on the water and the words all answer,
+  and `#nw` in the address opens the page on north-west. Gate: **0 FAIL, 0 WARN, 0 NOTE, 31 PASS**.
+- **SKILL.md §2.9 now has thirteen rules**; 13 is shareable state.
+- Version 6.9.0.
+
+## 6.8.0 — a calm scene, and a dial you scrub
+
+- **Reduced motion stopped the CSS, not the canvas.** Six pages kept breathing, leaning and drifting
+  in the shader even when the visitor asked for less motion. Each script now reads the setting once
+  (`CALM`), freezes the time it gives the scene, and skips the ambient pointer lean. Only the
+  visitor's own drag or scrub still moves the page. Tried on Tide and Static: the calm path is the
+  same frame with time at zero.
+- **`scripts/lint-stage.mjs` prints a NOTE** when a script animates and never reads the reduced-motion
+  setting.
+- **`references/static-complete/`** — an eighth page built from the skill alone, with a new use of
+  **scrub**: a real range input, 88 to 108, tunes a drawn radio dial. Near a station the wave clears
+  and the name shows; between them there is only hiss. Gate: **0 FAIL, 0 WARN, 0 NOTE, 31 PASS**.
+- **SKILL.md §2.9 now has twelve rules**; 12 is reduced motion in the script.
+- Version 6.8.0.
+
 ## 6.7.0 — words you can read with scripting off, and a night you drag
 
 - **Five pages hid their words in the stylesheet itself.** `room`, `orbit`, `specimen`, `reel` and
@@ -331,8 +359,8 @@ agent to fake a landscape. The rule text already said "a page about a place"; th
 **Known**
 
 - `F30` warns on the starter: it declares `data-manip="scrub"` on the scroll track and has no range
-input beside it. That is the intended design — the scrub is the page scroll, which no static check
-can see — and the waiver is written in `references/thread-start/BRIEF.md`.
+  input beside it. That is the intended design — the scrub is the page scroll, which no static check
+  can see — and the waiver is written in `references/thread-start/BRIEF.md`.
 
 ## 5.1.1 — copies that hold up
 
@@ -448,5 +476,4 @@ archive in batches, and take type-and-layout winners when the point is to prove 
 
 ## 4.2.0 — structure
 
-- Tenth deck axis: `time-spine`, `one-path`, `manipulable-index`, `live-status`, `elimination`,
-  `parallel-record`, `constant-scale`, `fold-out`. Gate rule **F29**.
+- Tenth deck axis: `time-spine`, `one-path`, `manipulable-index`, `live-status`, `elimination`, `parallel-record`, `constant-scale`, `fold-out`. Gate rule **F29**.
