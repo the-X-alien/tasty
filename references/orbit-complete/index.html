@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<!-- tasty: world=carousel family=signage archetype=stage type=geist colour=ink-black motion=orbit signature=cover-ring structure=manipulable-index constraint=four-covers combo=orbit-at display="Geist" ground="#08090b" ink="#f4f1ea" -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keel — four records, one turn</title>
+<meta name="description" content="Keel is a demo record label. Four sleeve covers stand on a ring; you turn the ring to read them.">
+<link rel="preload" href="assets/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/GeistMono-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="js">
+  <canvas id="stage" aria-hidden="true" data-tasty="signature"></canvas>
+
+  <div id="ui">
+    <header class="bar">
+      <p class="mark">Keel</p>
+      <p class="meta" id="metaLine">Four records. One turn.</p>
+    </header>
+
+    <div class="wheel"
+         id="wheel"
+         data-tasty="structure"
+         data-manip="turn">
+      <div class="rail"
+           id="rail"
+           role="slider"
+           tabindex="0"
+           aria-label="Turn the ring of covers"
+           aria-valuemin="0" aria-valuemax="3" aria-valuenow="0"
+           aria-valuetext="Cover 1 of 4, Sanding the Hull">
+        <span class="rail-line"></span>
+        <span class="rail-dot" id="railDot"></span>
+      </div>
+      <p class="wheel-word" id="wheelWord">Turn the ring</p>
+    </div>
+
+    <a class="mail" href="mailto:hello@keel.records">hello@keel.records</a>
+  </div>
+
+  <section class="script" aria-label="The page as text">
+    <h1>Keel</h1>
+    <p>A demo record label with four releases on a ring. Turn the ring to read each cover.</p>
+    <h2>Sanding the Hull — 2025</h2>
+    <p>Six tracks of bowed metal and room tone, recorded in a boat shed.</p>
+    <h2>Low Water — 2024</h2>
+    <p>Two long pieces for organ and tape, made for a stairwell.</p>
+    <h2>North Drift — 2024</h2>
+    <p>Field recordings from a winter crossing, cut with a slow pulse.</p>
+    <h2>Dry Dock — 2023</h2>
+    <p>The first release. Four songs, one microphone, no overdubs.</p>
+    <p>Write to <a href="mailto:hello@keel.records">hello@keel.records</a>.</p>
+  </section>
+
+  <script src="orbit.js"></script>
+</body>
+</html>
