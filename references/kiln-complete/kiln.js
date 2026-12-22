@@ -45,6 +45,8 @@ function mul(a, b) {
 }
 function transM(x, y, z) { const m = new Float32Array(16); m[0] = m[5] = m[10] = m[15] = 1; m[12] = x; m[13] = y; m[14] = z; return m; }
 function scaleM(x, y, z) { const m = new Float32Array(16); m[0] = x; m[5] = y; m[10] = z; m[15] = 1; return m; }
+function rotX(a) { const c = Math.cos(a), s = Math.sin(a), m = new Float32Array(16); m[0] = 1; m[5] = c; m[6] = s; m[9] = -s; m[10] = c; m[15] = 1; return m; }
+function rotY(a) { const c = Math.cos(a), s = Math.sin(a), m = new Float32Array(16); m[0] = c; m[2] = -s; m[5] = 1; m[8] = s; m[10] = c; m[15] = 1; return m; }
 
 const VS_SKY = `
 attribute vec2 aPos;
@@ -144,6 +146,7 @@ function boot() {
 
   let heat = 0.04;        // 0..1, the kiln's state
   let painted = -1;       // last painted bucket
+  let pinned = false;     // opened from the address: the heat stays put until touched
 
   const mix = (a, b, t) => a + (b - a) * t;
 
@@ -247,6 +250,9 @@ function boot() {
   }
 
   function announce() {
+    // the heat you chose lives in the address: #76 opens at 76 percent
+    const hkey = '#' + String(Math.round(heat * 100));
+    if (location.hash !== hkey && history.replaceState) history.replaceState(null, '', hkey);
     const [w, line] = word(heat);
     if (pad) {
       pad.setAttribute('aria-valuenow', String(Math.round(heat * 100)));
@@ -265,7 +271,7 @@ function boot() {
   }
   if (pad) {
     pad.addEventListener('pointerdown', (e) => {
-      holding = true; pad.classList.add('on');
+      holding = true; pinned = false; pad.classList.add('on');
       if (pad.setPointerCapture) pad.setPointerCapture(e.pointerId);
       e.preventDefault();
     });
@@ -274,17 +280,34 @@ function boot() {
     pad.addEventListener('lostpointercapture', release);
     pad.addEventListener('keydown', (e) => {
       if (e.key === ' ' || e.key === 'Enter') {
-        if (!e.repeat) { holding = true; pad.classList.add('on'); }
+        if (!e.repeat) { holding = true; pinned = false; pad.classList.add('on'); }
         e.preventDefault();
       } else if (e.key === 'ArrowUp' || e.key === 'ArrowRight') {
-        heat = clamp(heat + 0.08, 0, 1); e.preventDefault();
+        pinned = false; heat = clamp(heat + 0.08, 0, 1); e.preventDefault();
       } else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') {
-        heat = clamp(heat - 0.08, 0, 1); e.preventDefault();
+        pinned = false; heat = clamp(heat - 0.08, 0, 1); e.preventDefault();
       }
     });
     pad.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') release(); });
     pad.addEventListener('blur', release);
   }
+
+  // read the heat back from the address; a bad hash leaves the opening state
+  function hFromHash() {
+    const raw = (location.hash || '').replace('#', '');
+    if (!/^\d{1,3}$/.test(raw)) return null;
+    const v = Number(raw);
+    if (v > 100) return null;
+    return Math.max(0.04, v / 100);
+  }
+  function readHash() {
+    const v = hFromHash();
+    if (v === null) return;
+    heat = v;
+    pinned = true;      // a shared heat stays put until the visitor touches the pad
+  }
+  readHash();
+  addEventListener('hashchange', readHash);
 
   function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -305,8 +328,8 @@ function boot() {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     // hold climbs in about four seconds; let go and it cools in about seven
-    if (holding) heat = clamp(heat + dt * 0.26, 0, 1);
-    else if (heat > 0.04) heat = clamp(heat - dt * 0.14, 0.04, 1);
+    if (holding) { pinned = false; heat = clamp(heat + dt * 0.26, 0, 1); }
+    else if (!pinned && heat > 0.04) heat = clamp(heat - dt * 0.14, 0.04, 1);
     announce();
 
     const bucket = Math.round(heat * 100);
@@ -355,7 +378,12 @@ function boot() {
     gl.bindTexture(gl.TEXTURE_2D, tex);
     const wallW = portrait ? 3.46 : 4.6;
     const wallH = wallW * (640 / 1024);
-    const model = mul(transM(0, -0.02, 0), scaleM(wallW, wallH, 1));
+    // depth: the kiln wall leans with the pointer and sways a little when idle;
+    // reduced motion stops the sway and the lean
+    const sway = CALM ? 0 : Math.sin(now * 0.00029) * 0.024;
+    const turn = state.ease[0] * 0.12 + sway;
+    const lean = -state.ease[1] * 0.10 + (CALM ? 0 : Math.sin(now * 0.00021) * 0.012);
+    const model = mul(transM(0, -0.02, 0), mul(rotY(turn), mul(rotX(lean), scaleM(wallW, wallH, 1))));
     gl.uniformMatrix4fv(TEX.uModel, false, model);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
 
@@ -369,7 +397,9 @@ function boot() {
   window.__kiln = {
     hold(on) { holding = !!on; if (pad) pad.classList.toggle('on', holding); },
     get heat() { return heat; },
-    set heat(v) { heat = clamp(v, 0.04, 1); }
+    set heat(v) { heat = clamp(v, 0.04, 1); },
+    get pinned() { return pinned; },
+    get hash() { return location.hash; }
   };
 }
 

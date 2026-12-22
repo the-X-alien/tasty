@@ -18,7 +18,13 @@ with `--signal-deep #3a1c08`.
 An `aria-live` line says the state: Cold, Waking, Warm, Glow, Firing.
 
 **Motion:** hold climbs at 0.26 a second, release cools at 0.14 a second. Reduced motion stops the
-pad's fade.
+pad's fade, the sway and the pointer lean.
+
+**Address:** the heat is kept in the hash (`#76` for 76 percent), written on every change and read
+back on load and on `hashchange`. A hash over 100 falls back to the opening state. A heat opened
+from the address stays put (no cooling) until the visitor touches the pad.
+
+**Depth:** the kiln wall leans with the pointer and sways a little when idle.
 
 **Gate:** 0 FAIL, 0 WARN, 1 NOTE (F31 — a studio page is not a place).
 
