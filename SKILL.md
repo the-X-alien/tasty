@@ -2,7 +2,7 @@
 name: tasty
 description: "Design skill for building award-level websites that look made by a studio with a point of view, not generated — and for recreating a reference site or a named studio's look. Use when the user asks for a new site, landing page, microsite, portfolio or brand page; when they point at an inspiration site; when they name a studio such as National Design Studio or Active Theory; or when they give a loose direction like 3D, animated, luxury or editorial. Tasty deals a complete card from a 85-million-combination deck so no two builds look alike, locks a brief, makes the hero a poster, gates the result, measures clones against the reference, and ships finished pages — a 3D stage, generated sound, a work modal and a real load screen are built, not promised."
 argument-hint: "<what to build> | --inspo <url> | --studio <id> | --direction \"<words>\" | study <url> | match <spec> <page> | check <page.html> | worlds"
-version: 6.11.0
+version: 6.12.0
 metadata:
   license: MIT
   built_on:
@@ -58,6 +58,7 @@ node scripts/tasty.mjs copy  <page.html>
 node scripts/tasty.mjs shot  <page.html> [--out shots]
 node scripts/tasty.mjs log   --entry '<json>' [--log tasty-log.json]
 node scripts/tasty.mjs worlds                           print the whole deck
+node scripts/lint-stage.mjs <page-folder>              static check of a stage page folder (black-stage bugs)
 node scripts/awwwards.mjs list --pages 3               read the Sites of the Day archive as a target list
 node scripts/parity.mjs sync                          every archive winner: capture, copy, score
 node scripts/parity.mjs mirror <slug>                 a working local copy of the real page
@@ -254,19 +255,47 @@ button that plays nothing, a loading bar that lies, and a 3D scene reproduced fr
 artwork. The reference's own scene is a real 3D stage per chapter with a 1 MB bundle; that is not the
 idea and not the target.
 
-### 2.9 The room stage (6.5.0)
+### 2.8 Ship it finished (6.0.0)
+
+The complaint this answers: "I do not want a starting point, I want the finished thing." It was
+right. A page that stops at the hero, or at "the stage is next", is not a delivery.
+
+> **The rule:** a build that is asked for "3D", "animated like that site", "a portfolio like this",
+> or "one of those WebGL pages" ships the **complete** page. A starter, a plan, a section with a
+> note that the canvas comes later, are not deliverables. If the brief has a stage in it, the stage
+> is drawn, the sound is real, the work opens, and the loader tells the truth before you answer.
+
+What "complete" means for this pattern, and what each part must do:
+
+| Part | Done means |
+|---|---|
+| **3D stage** | Real geometry in a real camera, keyed to the chapters. Modelled (Blender in `tools/build-stage.py` and `tools/build-figure.py`, or the same geometry generated), exported as a GLB, read by the page. A body, when the concept has a person in it, is a real skinned mesh on a real rig — four bones per vertex in the shader — not a static prop. The light (a thread, a beam, dust, grain) is drawn around it in WebGL. Not a looping video, not a flat CSS wash, not three random shapes. |
+| **Sound** | Generated or licensed, off until pressed, a visible control, a hard mute, and the bars move only while it plays. |
+| **Work modal** | Opens from a real button, holds real media, closes on Escape, returns focus, and steps with the keyboard. |
+| **Loader** | Counts real events — fonts, shader compile, first frame, window load. Never a timer pretending to be work. |
+| **Fallbacks** | `.no-gl` still field, one reduced-motion frame, and every word present in the DOM. |
+
+`references/thread-complete/` is the proof: copy it, replace the words, retune the object, ship. Its
+BRIEF says which content is demo. Do not claim the demo identity is a client.
+
+The same rule holds outside this pattern: if the brief names a mechanism (a drag index, a live
+clock, a map), the delivered page works that mechanism. A note promising it is a fail, not a start.
+
+**If the dealt structure fights the brief**, say so in one line and take the nearest one that serves the visitor — but then name it in the stamp and `BRIEF.md`. Never ship a page with no structure at all.
+
+### 2.9 The stage page (6.5.0)
 
 The second finished pattern, measured from **activetheory.net**: a site that is **one room you stand in**,
 not a page you scroll. `references/active-theory.md` holds the numbers; `references/room-complete/` is the
-working page. Use it when the brief is a studio, a portfolio, an installation or a launch — anything where
-the visitor should feel they walked in rather than scrolled down.
+working page. Use it for a studio, a portfolio or a launch where the visitor should feel they walked in.
+Rules 9–14 hold for **every** stage page; rules 1–8 make the room one room.
 
 > **The rule:** a room-stage build has a fixed canvas, **no page scroll**, stations placed on **one depth
 > axis**, a camera key per station (`fov 30`, pointer lean under 0.6 units, idle wobble under 0.15, ease
 > 0.06–0.09), the type **drawn inside the scene** at 0.1–0.4 world units, the same words **mirrored in the
 > DOM**, and one control the visitor **turns** to move between stations.
 
-Four things that make it a room and not a canvas behind a stack of sections:
+The fourteen rules. 1–8 make it a room, not a canvas behind a stack of sections; 9–14 keep any stage page honest in a browser:
 
 1. **The camera is the navigation.** Every station is a key: eye, look, field of view, lean, wobble. The
    visitor changes one value; the camera flies.
@@ -319,31 +348,27 @@ Four things that make it a room and not a canvas behind a stack of sections:
     block stops transitions; it does not stop the canvas breathing, the pointer lean or a shader that
     moves with time. Read the setting at the top of the script (`const CALM = matchMedia('(prefers-
     reduced-motion: reduce)').matches;`), freeze the time you feed the scene (`const t = CALM ? 0 :
-    now - t0;`), skip the ambient pointer listener when calm, and zero every other term that moves
-    on its own — sway, lean, halo drift, twinkle, the sun road — not only the clock. A wave line
-    that reads its own `performance.now()` or a lean that keeps easing toward the pointer still
-    moves on a calm page. Keep only the answer to the visitor's own control. A direct drag or scrub
-    may still change the scene; idle motion must stop. `scripts/lint-stage.mjs` prints a NOTE when
-    a script animates and never reads the setting.
+    now - t0;`), skip the ambient pointer listener when calm, and zero every other moving term
+    (sway, lean, halo drift, twinkle, the sun road), not only the clock. A wave line that reads its
+    own `performance.now()` still moves on a calm page. Keep only the answer to the visitor's own
+    control; idle motion must stop. `scripts/lint-stage.mjs` prints a NOTE when a script animates
+    and never reads the setting.
 
 13. **Let the visitor share the state they made.** If the page turns on one value — a frame, a wind, a
     time, a word — keep that value in the address (`history.replaceState(null, '', '#' + key)` on
     every change) and read it back on load, so a reload, a bookmark or a pasted link opens the page
     where the visitor left it. Keep the hash short and readable (`#nw`, `#3`), listen for
     `hashchange`, and never let a bad hash break the page: fall back to the opening state **and
-    write the real key back with `replaceState`**, so the bar matches what is on screen. Validate
-    the exact spelling you write with one regex (`#06` two digits, not `#6`; parse the string,
-    never `Number()` it raw) on load and on `hashchange`. If the page has a value that decays on
-    its own (a `hold`), a value opened from the address is **pinned**: it stays on the shared
-    value until the visitor touches the control, or the shared link has cooled away before it is
-    read. A stage with no addressable state is a toy that forgets. `references/ferry-complete/`
-    is the small proof (`#06`–`#21`).
+    write the real key back with `replaceState`**, so the bar matches the screen. Validate the
+    exact spelling with one regex (`#06`, not `#6`) on load and on `hashchange`. If the page has
+    a value that decays on its own (a `hold`), a value opened from the address is **pinned**: it
+    stays on the shared value until the visitor touches the control. A stage with no addressable
+    state is a toy that forgets. `references/ferry-complete/` is the small proof (`#06`–`#21`).
 
 14. **A stage page must print as its words.** With scripting on, `.script` is clipped off-screen and the
     canvas prints as an empty or black box, so a visitor who prints the page gets a blank sheet. End
-    the stylesheet with a print block: hide every canvas (`canvas`, and the canvas by id), every
-    fixed layer, the controls, the loader and the cursor. Naming only `.place` and `#ui` is not
-    enough: newer pages call the canvas `#water` or `#stage`, and a canvas left out prints as a
+    the stylesheet with a print block: hide every canvas, fixed layer, control, loader and cursor.
+    Naming only `.place` and `#ui` is not enough: a canvas called `#water` or `#stage` prints as a
     black box (`@media print { .place, #ui, canvas { display: none !important; } }`), let `.script` out of its clip (`position: static;
     left: auto; width: auto; height: auto; overflow: visible; clip-path: none; max-width: 70ch`),
     and set paper colours (`background: var(--ink); color: var(--ground);` — never a literal hex, or
@@ -352,34 +377,6 @@ Four things that make it a room and not a canvas behind a stack of sections:
 What to refuse: a scrollbar behind a fixed canvas, a fake "scroll down" hint on a page that cannot
 scroll, a canvas-only page, and any claim of a 1:1 copy — the reference's engine, reels and licensed face
 are not yours to ship. The honest ceiling is stated in `references/active-theory.md` §0.
-
-### 2.8 Ship it finished (6.0.0)
-
-The complaint this answers: "I do not want a starting point, I want the finished thing." It was
-right. A page that stops at the hero, or at "the stage is next", is not a delivery.
-
-> **The rule:** a build that is asked for "3D", "animated like that site", "a portfolio like this",
-> or "one of those WebGL pages" ships the **complete** page. A starter, a plan, a section with a
-> note that the canvas comes later, are not deliverables. If the brief has a stage in it, the stage
-> is drawn, the sound is real, the work opens, and the loader tells the truth before you answer.
-
-What "complete" means for this pattern, and what each part must do:
-
-| Part | Done means |
-|---|---|
-| **3D stage** | Real geometry in a real camera, keyed to the chapters. Modelled (Blender in `tools/build-stage.py` and `tools/build-figure.py`, or the same geometry generated), exported as a GLB, read by the page. A body, when the concept has a person in it, is a real skinned mesh on a real rig — four bones per vertex in the shader — not a static prop. The light (a thread, a beam, dust, grain) is drawn around it in WebGL. Not a looping video, not a flat CSS wash, not three random shapes. |
-| **Sound** | Generated or licensed, off until pressed, a visible control, a hard mute, and the bars move only while it plays. |
-| **Work modal** | Opens from a real button, holds real media, closes on Escape, returns focus, and steps with the keyboard. |
-| **Loader** | Counts real events — fonts, shader compile, first frame, window load. Never a timer pretending to be work. |
-| **Fallbacks** | `.no-gl` still field, one reduced-motion frame, and every word present in the DOM. |
-
-`references/thread-complete/` is the proof: copy it, replace the words, retune the object, ship. Its
-BRIEF says which content is demo. Do not claim the demo identity is a client.
-
-The same rule holds outside this pattern: if the brief names a mechanism (a drag index, a live
-clock, a map), the delivered page works that mechanism. A note promising it is a fail, not a start.
-
-**If the dealt structure fights the brief**, say so in one line and take the nearest one that serves the visitor — but then name it in the stamp and `BRIEF.md`. Never ship a page with no structure at all.
 
 ### 2b. Clone mode (only when the user points at a reference)
 
@@ -422,6 +419,7 @@ Brief fields:
 - **Signature**: what it is, how it moves, what real thing it shows.
 - **Motion**: one idea, easing, reduced-motion behaviour.
 - **Banned for this site**: 4–6 category clichés plus the global bans you might trip on.
+- **Demo line** (when the business, prices or hours are invented): say so at the top and in the footer.
 - **Mirror test**: would a rival in the same city get the same world? If yes, change one axis before building.
 
 ### 4. Signature first
@@ -479,6 +477,7 @@ node scripts/tasty.mjs check index.html --render --log tasty-log.json
 
 - Fix every **FAIL**. A FAIL is not a suggestion.
 - Fix or waive every **WARN** with a one-line reason in the brief.
+- For a page with a canvas, run `node scripts/lint-stage.mjs <page-folder>` too; it must print PASS.
 - Look at the screenshots, `shots/<name>-fold.png` first and then the full pages, with fresh eyes and answer:
   - Would this look at home next to the world reference, or next to a template?
   - What is the one thing I remember? Is it the signature?
@@ -547,7 +546,7 @@ Finish covers craft detail: line length, tap size, long pages.
 
 ## After the gate: steer, review, finish
 
-A gate stops bad pages. It does not make a good one. These five moves do. Each one names a target and one direction — never "make it better". Playbooks for each are in `references/moves.md`.
+A gate stops bad pages. It does not make a good one. These seven moves do. Each one names a target and one direction — never "make it better". Playbooks for each are in `references/moves.md`.
 
 | Move | Use when | The one question it answers |
 |---|---|---|
@@ -623,25 +622,6 @@ Screenshots written by `check --render` and `shot`: `<name>-fold.png` (1440×900
 | typography changed between runs | a font CDN was used | bundle the woff2 into `assets/fonts/` |
 | a reference site shows "not supported" on capture | it rejects software WebGL renderers | `study` already reports a normal GPU and user agent; make sure `TASTY_GL=1 TASTY_HEADLESS=chrome` and a full Chrome, not `chrome-headless-shell` |
 | WebGL is `false` in `study`/`match` | headless shell has no GL | use full Chrome with `TASTY_CHROME`, `TASTY_HEADLESS=chrome`, `TASTY_GL=1` |
-
-## Where the rules come from
-
-Tasty is one skill assembled from the best of the others. Nothing here is invented to look original; it is chosen.
-
-| Source | What Tasty took |
-|---|---|
-| **Hallmark** (Nutlope/hallmark, MIT) | The three tiers, dealt directions, the rotation log, the floor rules |
-| **Impeccable** (pbakaus/impeccable, Apache-2.0) | Craft floor, slop tells, steer vocabulary, critique, audit, P0–P3 |
-| **Anthropic frontend-design** | Subject-first direction, the hero test, one memorable element, restraint, the cluster caution |
-| **Vercel web-design-guidelines** | Labels, tab order, image sizing, focus order, interaction honesty (`F22`, `F24`, `F25`, `R16`) |
-| **Taste Skill** (Leonxlnx/taste-skill) | The reference board, multi-width inspection, the copy lint, the finish gate |
-| **UI UX Pro Max** (nextlevelbuilder) | `references/industries.md`: the cliché and the real material per site type |
-| **Refactoring UI** | Feature before shell, limit choices, de-emphasise to emphasise, labels are a last resort |
-| **Practical Typography** (Butterick) | Three heading levels, measure, do not default to caps or centred heads |
-| **Brutalist Web Design** | Content first, links look like links, only real things respond |
-| **US National Design Studio** | The `monument` world: monochrome discipline, giant sourced facts, hairlines, air |
-
-Tasty's own additions: the world deal, the boldness floor, the signature rule, the variety log, the cluster check, and the three-step build (board → sketch → signature first).
 
 ## Parity mode (5.1.1)
 
@@ -742,7 +722,8 @@ So state the target before you build, and put it in `BRIEF.md`:
 - `references/awwwards.md` — the study of award winners: twelve mechanisms, landmark sites, what wins and what dates
 - `references/studios.md` — fourteen studio systems and how to use one without copying it
 - `references/clone.md` — capture a reference (`study`), write `CLONE.md`, score with `match`, iterate to 92+
-- `references/tide-complete/`, `references/static-complete/`, `references/kiln-complete/`, `references/reel-complete/`, `references/specimen-complete/`, `references/orbit-complete/` — six pages built from the skill alone to test it, one verb each: drag, scrub, hold, step, type, turn
+- `references/windrose-complete/`, `tide-complete/`, `static-complete/`, `reel-complete/`, `kiln-complete/`, `specimen-complete/`, `orbit-complete/`, `room-complete/`, `dusk-complete/`, `ferry-complete/` — ten small pages built from the skill alone to test it, one verb each (turn, drag, scrub, step, hold, type, turn, turn, turn, step)
+- `scripts/lint-stage.mjs` — static check for a stage page folder: setup order, `smoothstep`, buffers, `.script` and `no-gl` reveals, print block
 - `references/directions.md` — loose words → rules and slop lists; the 3D playbook
 - `references/specs/` — saved reference captures (`study`) so the agent never re-researches
 - `scripts/deck.mjs` — the deck data: archetypes, type pairs, colour logics, motions, materials, grids, directions, studios, structures (with the winner that sets the bar for each)
