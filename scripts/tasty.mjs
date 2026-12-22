@@ -2,14 +2,25 @@
 // tasty.mjs — the working parts of the Tasty design skill.
 //   deal   deal three creative worlds (family + constraint + signature) that clear the log
 //   check  static + rendered gate: anti-slop floor, boldness floor, variety against the log
+//   copy   lint the prose for AI-written phrases
 //   shot   screenshot a page at desktop and mobile sizes
 //   log    append a build to the log so the next build differs
 //   worlds print the world catalog as markdown
-// MIT. Built on ideas from Impeccable (pbakaus/impeccable) and Hallmark (Nutlope/hallmark).
+// MIT. Built on ideas from Impeccable (pbakaus/impeccable, Apache-2.0) and Hallmark (Nutlope/hallmark, MIT),
+// with the accessibility checklist of Vercel's web-design-guidelines, the copy lint and reference
+// board of Taste Skill, the industry anti-pattern catalog of UI UX Pro Max, and craft rules from
+// Anthropic's frontend-design skill, Refactoring UI and Practical Typography.
+// Gate tiers: FAIL = Floor (never ships). WARN = Reflex (waive in writing, in BRIEF.md). NOTE = Finish (advisory).
 
 import fs from 'node:fs';
 import path from 'node:path';
-import http from 'node:http';
+import { serveDir, launchBrowser, scrollThrough } from './lib.mjs';
+import { capture, match } from './ref.mjs';
+import {
+  ARCHETYPES, TYPE_PAIRS, COLOUR_LOGICS, MOTIONS, MATERIALS, GRIDS,
+  CONSTRAINTS, SIGNATURES, DIRECTIONS, STUDIOS, BRIEF_TRAITS, BRIEF_RULES, CARD_CLASHES, STRUCTURES
+} from './deck.mjs';
+import { expandHex, luminance, contrast, parseStamp, stripHtml, collectCss, staticChecks, renderedChecks, stamp } from './gate.mjs';
 
 // ─────────────────────────────────────────────────────────────── data
 
@@ -124,38 +135,6 @@ export const WORLDS = [
   }
 ];
 
-export const CONSTRAINTS = [
-  { id: 'two-inks', text: 'Only two colours in the whole design. All other colour must come from pictures.' },
-  { id: 'one-number', text: 'One colossal numeral dominates one screen and carries a real number.' },
-  { id: 'no-photos', text: 'No photographs. Type, drawn marks and diagrams carry everything.' },
-  { id: 'one-rule', text: 'One continuous vertical rule runs the whole page and every section hangs off it.' },
-  { id: 'one-break', text: 'Every section sits on the grid, except one element that breaks it loudly, once.' },
-  { id: 'ticket', text: 'Design the page like a 1970s airline ticket or boarding pass: fields, codes, stub.' },
-  { id: 'bleed-only', text: 'Pictures are full-bleed only. Never framed, never rounded, never in a card.' },
-  { id: 'table', text: 'The main content is one giant, precisely aligned table or list, not cards.' },
-  { id: 'caps-only', text: 'All display type is caps, tight tracking, at least 120px on desktop.' },
-  { id: 'one-signal', text: 'One signal colour appears exactly once on the page. Make it count.' },
-  { id: 'rotated', text: 'One whole section is rotated or set sideways on purpose.' },
-  { id: 'numbered', text: 'Every section is numbered like chapters and the numbers are oversized.' }
-];
-
-export const SIGNATURES = [
-  { id: 'wordmark-clip', type: 'type', text: 'A viewport-filling wordmark that deliberately clips the viewport edges.' },
-  { id: 'ticker', type: 'motion', text: 'A marquee ticker that runs real items (today\'s specials, opening hours, prices).' },
-  { id: 'canvas-layer', type: 'canvas', text: 'A generative canvas layer in the hero (steam, embers, flour dust, rain) drawn by hand in code.' },
-  { id: 'scrub-sequence', type: 'motion', text: 'A scroll-scrubbed sequence where one gesture plays out as you scroll (assembling, cutting, pouring).' },
-  { id: 'flap-board', type: 'motion', text: 'A split-flap style board flipping between real items or numbers.' },
-  { id: 'cursor-list', type: 'motion', text: 'An oversized list where the hovered row reveals a picture or fills with colour and follows the cursor.' },
-  { id: 'pin-turn', type: 'motion', text: 'A pin-and-reveal section where one object turns or opens as you scroll past.' },
-  { id: 'screen-type', type: 'type', text: 'A screen-filling word that changes with each section as you scroll.' },
-  { id: 'drawn-line', type: 'svg', text: 'A hand-drawn SVG line that draws itself on scroll and connects the sections.' },
-  { id: 'real-counter', type: 'motion', text: 'A giant counter or clock showing a real live value (time till closing, number baked today).' },
-  { id: 'side-gallery', type: 'motion', text: 'A horizontal gallery that scrolls sideways inside a vertical page.' },
-  { id: 'shader-haze', type: 'canvas', text: 'A heat-haze or grain effect written in canvas/WebGL over the hero picture.' },
-  { id: 'svg-illustration', type: 'svg', text: 'One large hand-coded SVG illustration (the oven, the shopfront, the ingredient) as the hero art.' },
-  { id: 'sticker-move', type: 'motion', text: 'A big badge or seal that pops/rotates into place and stays as the page\'s anchor.' }
-];
-
 // ─────────────────────────────────────────────────────────────── helpers
 
 const argv = process.argv.slice(2);
@@ -190,42 +169,307 @@ function writeLog(p, log) {
   fs.mkdirSync(path.dirname(path.resolve(p)), { recursive: true });
   fs.writeFileSync(p, JSON.stringify(log, null, 2) + '\n');
 }
-function stamp(level, id, msg) { return { level, id, msg }; }
 
 // ─────────────────────────────────────────────────────────────── deal
+
+// A seeded shuffle, so a card can be reproduced exactly from its seed.
+function hashSeed(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const pickOne = (arr, rnd) => arr[Math.floor(rnd() * arr.length)];
+function briefTraits(text) {
+  const t = String(text || '');
+  const out = [];
+  for (const tr of BRIEF_TRAITS) {
+    const byWord = tr.match.test(t);
+    const byId = new RegExp('\\b' + tr.id + '\\b').test(t);
+    if (byWord || byId) out.push(tr.id);
+  }
+  return out;
+}
+function cardFit(card, traits) {
+  for (const rule of BRIEF_RULES) {
+    if (!traits.includes(rule.trait)) continue;
+    const ax = card[rule.axis];
+    if (ax && rule.ids.includes(ax.id)) return { rule: rule.trait, axis: rule.axis, value: ax.id, reason: rule.reason };
+  }
+  return null;
+}
+function cardClash(card) {
+  for (const rule of CARD_CLASHES) {
+    const av = card[rule.a[0]], bv = card[rule.b[0]];
+    if (av && bv && av.id === rule.a[1] && bv.id === rule.b[1]) {
+      return { rule: 'deck', axis: rule.b[0], value: bv.id + ' vs ' + av.id, reason: rule.reason };
+    }
+  }
+  return null;
+}
+
+function comboOf(card) {
+  const key = [card.world.id, card.archetype.id, card.type.id, card.colour.id, card.motion.id, card.material.id, card.grid.id, card.signature.id, card.constraint.id, card.structure ? card.structure.id : '-'].join('|');
+  let h = 2166136261;
+  for (let i = 0; i < key.length; i++) { h ^= key.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return (h >>> 0).toString(36).slice(0, 8);
+}
+
+function drawCard(rnd, pools) {
+  const take = (list, pool, used) => {
+    const allowed = pool ? list.filter(x => pool.includes(x.id) || pool.includes(x.name)) : list;
+    const fresh = allowed.filter(x => !used.has(x.id));
+    const chosen = pickOne(fresh.length ? fresh : allowed, rnd);
+    used.add(chosen.id);
+    return chosen;
+  };
+  const used = pools.used || new Set();
+  const card = {
+    world: take(WORLDS, pools.worlds, used),
+    archetype: take(ARCHETYPES, pools.archetypes, used),
+    type: take(TYPE_PAIRS, pools.type, used),
+    colour: take(COLOUR_LOGICS, pools.colour, used),
+    motion: take(MOTIONS, pools.motions, used),
+    material: take(MATERIALS, pools.materials, used),
+    grid: take(GRIDS, pools.grids, used),
+    signature: take(SIGNATURES, pools.signatures, used),
+    constraint: take(CONSTRAINTS, pools.constraints, used),
+    structure: take(STRUCTURES, pools.structures, used)
+  };
+  pools.used = used;
+  card.combo = comboOf(card);
+  return card;
+}
+
+function printCard(card, n) {
+  console.log(`CARD ${n} — ${card.world.name}  ·  combo ${card.combo}`);
+  console.log(`  ARCHETYPE   [${card.archetype.id}] ${card.archetype.text}`);
+  console.log(`  WORLD       [${card.world.id}] ${card.world.look}`);
+  console.log(`  TYPE        [${card.type.id}] ${card.type.display} + ${card.type.body}${card.type.mono ? ' + ' + card.type.mono : ''}`);
+  console.log(`              ${card.type.note}`);
+  console.log(`  COLOUR      [${card.colour.id}] ${card.colour.rule}  (${card.colour.ground} ground, ${card.colour.ink} ink, ${card.colour.accent} signal)`);
+  console.log(`  MOTION      [${card.motion.id}] ${card.motion.text}`);
+  console.log(`              avoid: ${card.motion.slop}`);
+  console.log(`  MATERIAL    [${card.material.id}] ${card.material.text}`);
+  console.log(`  GRID        [${card.grid.id}] ${card.grid.text}`);
+  console.log(`  SIGNATURE   [${card.signature.id}] ${card.signature.text}`);
+  console.log(`  CONSTRAINT  [${card.constraint.id}] ${card.constraint.text}`);
+  console.log(`  STRUCTURE   [${card.structure.id}] ${card.structure.text}`);
+  console.log(`              build: ${card.structure.build}`);
+  console.log(`              not: ${card.structure.bad}`);
+  console.log(`  CONTROL     [${card.structure.manip}] ${card.structure.control}`);
+  console.log(`              bar: ${card.structure.evidence.site} — ${card.structure.evidence.award}, ${card.structure.evidence.studio} (${card.structure.evidence.url})`);
+  console.log(`  STAMP       <!-- tasty: world=${card.world.id} family=${card.world.family} archetype=${card.archetype.id} type=${card.type.id} colour=${card.colour.id} motion=${card.motion.id} signature=${card.signature.id} constraint=${card.constraint.id} structure=${card.structure.id} combo=${card.combo} display="${card.type.display}" ground="${card.colour.ground}" ink="${card.colour.ink}" -->`);
+  console.log('');
+}
 
 function cmdDeal() {
   const logPath = (opt('log') && opt('log') !== true) ? opt('log') : 'tasty-log.json';
   const log = readLog(logPath);
   const builds = log.builds || [];
   const recentFamilies = new Set(builds.slice(-2).map(b => b.family));
-  const recentSig = new Set(builds.slice(-4).map(b => b.signatureId).filter(Boolean));
-  const recentCons = new Set(builds.slice(-4).map(b => b.constraintId).filter(Boolean));
+  const recentType = new Set(builds.slice(-3).map(b => b.typeId || b.display).filter(Boolean));
+  const recentSigs = new Set(builds.slice(-4).map(b => b.signatureId).filter(Boolean));
+  const recentCombos = new Set(builds.map(b => b.combo).filter(Boolean));
+  const recentWorlds = new Set(builds.slice(-2).map(b => b.world));
 
-  let pool = WORLDS.filter(w => !recentFamilies.has(w.family));
-  if (pool.length < 3) pool = [...WORLDS];
-  pool = shuffle(pool).slice(0, 3);
+  const studioId = (opt('studio') && opt('studio') !== true) ? opt('studio') : null;
+  const inspo = (opt('inspo') && opt('inspo') !== true) ? opt('inspo') : null;
+  const directionText = (opt('direction') && opt('direction') !== true) ? opt('direction') : null;
+  const seedArg = (opt('seed') && opt('seed') !== true) ? String(opt('seed')) : null;
+  const seed = seedArg || (new Date().getTime().toString(36) + Math.random().toString(36).slice(2));
+  const rnd = rng(hashSeed(seed));
 
-  const cons = shuffle(CONSTRAINTS.filter(c => !recentCons.has(c.id)));
-  const sigs = shuffle(SIGNATURES.filter(s => !recentSig.has(s.id)));
+  const subjectText = (opt('subject') && opt('subject') !== true) ? opt('subject') : '';
+  const briefText = (opt('brief') && opt('brief') !== true) ? opt('brief') : '';
+  const traits = briefTraits(subjectText + ' ' + briefText);
+  console.log(`TASTY 5.0 DEAL — three complete cards. seed ${seed}${seedArg ? ' (reproduce with --seed ' + seedArg + ')' : ''}\n`);
+  if (traits.length) {
+    console.log(`BRIEF — read as: ${traits.join(', ')}${briefText ? '' : '  (from the subject; add --brief "<traits>" when the brief says more)'}`);
+    console.log('  The deck now refuses a card that fights these traits, and prints why.\n');
+  } else {
+    console.log('BRIEF — no traits read. Pass --brief "long read, quiet" (or a trait id) so the deck can refuse cards that fight it.\n');
+  }
 
-  console.log('TASTY DEAL — three worlds, three different families.\n');
-  pool.forEach((w, i) => {
-    const c = cons[i % cons.length];
-    const s = sigs[i % sigs.length];
-    console.log(`WORLD ${i + 1} — ${w.name}  (family: ${w.family} · id: ${w.id})`);
-    console.log(`  Look        ${w.look}`);
-    console.log(`  Type        ${w.type}`);
-    console.log(`  Palette     ${w.palette}`);
-    console.log(`  Composition ${w.composition}`);
-    console.log(`  Motion      ${w.motion}`);
-    console.log(`  Risk        ${w.risk}`);
-    console.log(`  CONSTRAINT  [${c.id}] ${c.text}`);
-    console.log(`  SIGNATURE   [${s.id}] ${s.text}`);
-    console.log('');
-  });
-  console.log('Pick by fit with the subject\'s real material, not by taste alone. Then lock BRIEF.md.');
+  // direction mode: words decide part of the deck, and print the guardrail
+  let dir = null;
+  if (directionText) {
+    dir = DIRECTIONS.find(d => d.match.test(directionText));
+    console.log(`DIRECTION — "${directionText}"${dir ? ' → ' + dir.id : ' (no exact match: use the closest, and write the thesis yourself)'}`);
+    if (dir) {
+      console.log(`  Rule   ${dir.rule}`);
+      console.log(`  Slop   ${dir.slop}`);
+      console.log('  A direction is a constraint, not a style. The rule above is what makes it good.\n');
+    }
+  }
+
+  if (studioId) {
+    const studio = STUDIOS.find(s => s.id === studioId || s.name.toLowerCase() === studioId.toLowerCase());
+    if (!studio) {
+      console.error(`no studio "${studioId}". Known: ${STUDIOS.map(s => s.id).join(', ')}`);
+      process.exit(1);
+    }
+    const card = {
+      world: WORLDS.find(w => w.id === studio.world) || WORLDS[0],
+      archetype: ARCHETYPES.find(a => a.id === studio.archetype) || ARCHETYPES[0],
+      type: TYPE_PAIRS.find(t => t.id === studio.type) || TYPE_PAIRS[0],
+      colour: COLOUR_LOGICS.find(c => c.id === studio.colour) || COLOUR_LOGICS[0],
+      motion: MOTIONS.find(m => m.id === studio.motion) || MOTIONS[0],
+      material: MATERIALS.find(m => m.id === studio.material) || MATERIALS[0],
+      grid: GRIDS.find(g => g.id === studio.grid) || GRIDS[0],
+      signature: SIGNATURES.find(s => s.id === studio.signature) || SIGNATURES[0],
+      constraint: pickOne(CONSTRAINTS, rnd),
+      structure: pickOne(STRUCTURES, rnd)
+    };
+    card.combo = comboOf(card);
+    console.log(`STUDIO MODE — ${studio.name} (${studio.url})\n`);
+    console.log(`  Look      ${studio.look}`);
+    console.log(`  Palette   ${studio.palette}`);
+    console.log(`  Type      ${studio.typeNote}`);
+    console.log(`  Motion    ${studio.motionNote}`);
+    console.log(`  Copy      ${studio.copyNote}`);
+    console.log(`  Study     ${studio.refs}`);
+    console.log('  Working from a studio is not a licence to copy their site. Take the system, change the subject and the material. Say in BRIEF.md what you refused.\n');
+    printCard(card, 1);
+    console.log('Next: write BRIEF.md, build the signature first, then check --render. Log the combo.');
+    return;
+  }
+
+  if (inspo) {
+    console.log(`INSPO MODE — ${inspo}`);
+    console.log('  1. node scripts/tasty.mjs study "' + inspo + '"   (spec + screenshots, offline afterwards)');
+    console.log('  2. read references/specs/' + inspo.replace(/^https?:\/\//, '').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase() + '/spec.json and write CLONE.md');
+    console.log('  3. build, then node scripts/tasty.mjs match references/specs/.../spec.json index.html');
+    console.log('  4. iterate until score ≥ 92, then the gate.\n');
+  }
+
+  // pools
+  const pools = { used: new Set() };
+  if (recentFamilies.size) pools.worlds = WORLDS.filter(w => !recentFamilies.has(w.family)).map(w => w.id);
+  if (recentSigs.size) pools.signatures = SIGNATURES.filter(s => !recentSigs.has(s.id)).map(s => s.id);
+  if (dir) {
+    pools.archetypes = dir.axes.archetypes;
+    pools.motions = dir.axes.motions;
+    pools.signatures = dir.axes.signatures;
+    pools.worlds = dir.axes.worlds;
+  }
+
+  const cards = [];
+  const rejected = [];
+  let guard = 0;
+  while (cards.length < 3 && guard++ < 400) {
+    const card = drawCard(rnd, pools);
+    const clash = cards.some(c => {
+      const same = ['world', 'archetype', 'type', 'colour', 'motion', 'signature'].filter(k => c[k].id === card[k].id).length;
+      return same > 3;
+    });
+    if (clash && guard < 120) continue;
+    if (recentCombos.has(card.combo) && guard < 150) continue;
+    const fit = cardFit(card, traits) || cardClash(card);
+    if (fit) { if (rejected.length < 12) rejected.push({ card, fit }); continue; }
+    cards.push(card);
+  }
+
+  cards.forEach((c, i) => printCard(c, i + 1));
+  if (rejected.length) {
+    console.log(`REJECTED BY THE DECK — ${rejected.length} card(s) fought the brief and were not shown:`);
+    for (const r of rejected) console.log(`  combo ${r.card.combo} · ${r.fit.axis} ${r.fit.value} (${r.fit.rule === 'deck' ? 'self-clash' : 'trait ' + r.fit.rule}) — ${r.fit.reason}`);
+    console.log('  These refusals are part of the draw: they are why the three cards above are the ones on the table.\n');
+  }
+  console.log('Pick by fit with the subject\'s real material, not by taste. Two cards can both be valid; the material decides.');
+  console.log('Write the pick, the two rejected cards and one refusal line in BRIEF.md. Log the combo so the next deal avoids it.');
   if (recentFamilies.size) console.log(`Cleared against recent families: ${[...recentFamilies].join(', ')}`);
+}
+
+// ─────────────────────────────────────────────────────────────── study / match / direction
+
+async function cmdStudy() {
+  const args = pos();
+  const savedDir = path.join('references', 'specs');
+  if (opt('list') || (!args.length && fs.existsSync(savedDir))) {
+    const dirs = fs.existsSync(savedDir) ? fs.readdirSync(savedDir).filter(d => fs.existsSync(path.join(savedDir, d, 'spec.json'))) : [];
+    console.log(`saved specs (${dirs.length}):`);
+    for (const d of dirs) {
+      try {
+        const sp = JSON.parse(fs.readFileSync(path.join(savedDir, d, 'spec.json'), 'utf8'));
+        console.log(`  ${d.padEnd(32)} ${sp.url}  ·  ${sp.maxSize}/${sp.bodySize}px  ·  ${sp.palette.slice(0, 3).map(p => p.hex).join(' ')}`);
+      } catch { console.log(`  ${d}`); }
+    }
+    console.log('\nPoint the agent at a saved spec instead of the live site: study --id <slug>');
+    return;
+  }
+  const id = (opt('id') && opt('id') !== true) ? opt('id') : null;
+  if (id) {
+    const sp = path.join(savedDir, id, 'spec.json');
+    if (!fs.existsSync(sp)) { console.error(`no saved spec "${id}" — run study <url> first, or study --list`); process.exit(1); }
+    const spec = JSON.parse(fs.readFileSync(sp, 'utf8'));
+    console.log(JSON.stringify(spec, null, 2));
+    return;
+  }
+  const url = args[0];
+  if (!url) { console.error('usage: tasty.mjs study <url> | study --list | study --id <slug>'); process.exit(1); }
+  try { await import('puppeteer'); }
+  catch { console.error('puppeteer not installed — run npm i in the skill folder'); process.exit(1); }
+  const r = await capture(url);
+  console.log(r.report);
+}
+
+async function cmdMatch() {
+  const args = pos();
+  const specArg = (opt('ref') && opt('ref') !== true) ? opt('ref') : args[0];
+  const pageArg = (opt('ref') && opt('ref') !== true) ? args[0] : args[1];
+  if (!specArg || !pageArg) {
+    console.error('usage: tasty.mjs match <spec.json> <page.html> [--shots shots]');
+    process.exit(1);
+  }
+  let specPath = specArg;
+  if (!fs.existsSync(specPath)) {
+    const guess = path.join('references', 'specs', specArg, 'spec.json');
+    if (fs.existsSync(guess)) specPath = guess;
+    else { console.error(`no spec at ${specArg}`); process.exit(1); }
+  }
+  try { await import('puppeteer'); }
+  catch { console.error('puppeteer not installed — run npm i in the skill folder'); process.exit(1); }
+  const out = await match(specPath, pageArg, { shots: (opt('shots') && opt('shots') !== true) ? opt('shots') : 'shots' });
+  console.log(`\nTASTY MATCH — ${out.page} vs ${out.reference}\n`);
+  console.log(`  score ${out.score}/100   pixels ${out.axes.pixels} · palette ${out.axes.palette} · type ${out.axes.type} · layout ${out.axes.layout}`);
+  console.log(`  palette   ref ${out.detail.refPalette.join(' ')}\n            ours ${out.detail.buildPalette.join(' ')}`);
+  console.log(`  type      ref ${out.detail.refMax}px / ratio ${out.detail.refRatio}×   ours ${out.detail.buildMax}px / ${out.detail.buildRatio}×`);
+  console.log(`  layout    sections ${out.detail.refSections} → ${out.detail.buildSections} · webgl ${out.detail.refWebgl} → ${out.detail.buildWebgl}`);
+  console.log(`  height    ${out.detail.refHeight}px → ${out.detail.buildHeight}px`);
+  console.log(`  images    ${out.shots.diff} (reference | ours | difference)`);
+  console.log(`  ${out.score >= 92 ? '✔ 1:1 territory. Check the diff by eye, then log.' : out.score >= 75 ? '▲ close. Fix the lowest axis and run again.' : '✘ not yet. Work the lowest axis first — usually palette or type ratio.'}`);
+  process.exit(out.score >= 75 ? 0 : 1);
+}
+
+function cmdDirection() {
+  const words = pos().join(' ') || (opt('text') && opt('text') !== true ? opt('text') : '');
+  if (!words) { console.error('usage: tasty.mjs direction "3d animated fashion site"'); process.exit(1); }
+  console.log(`\nTASTY DIRECTION — "${words}"\n`);
+  let hits = DIRECTIONS.filter(d => d.match.test(words));
+  if (hits.some(d => d.id === 'flat')) hits = hits.filter(d => d.id !== 'threed');
+  if (!hits.length) {
+    console.log('  No known direction word. That is fine — write the thesis yourself:');
+    console.log('  "This site is <one noun> that <one verb>." If the sentence would fit any brand, it is not a thesis yet.');
+    return;
+  }
+  for (const d of hits) {
+    console.log(`  [${d.id}]`);
+    console.log(`  Rule   ${d.rule}`);
+    console.log(`  Slop   ${d.slop}`);
+    console.log(`  Deck   archetype ${d.axes.archetypes.join(' / ')} · motion ${d.axes.motions.join(' / ')} · signature ${d.axes.signatures.join(' / ')}`);
+    console.log('');
+  }
+  console.log('  Run deal --direction "<the same words>" to get three cards inside these limits.');
 }
 
 // ─────────────────────────────────────────────────────────────── log
@@ -245,363 +489,6 @@ function cmdLog() {
 }
 
 // ─────────────────────────────────────────────────────────────── check
-
-function expandHex(h) {
-  h = h.replace('#', '');
-  if (h.length === 3) h = h.split('').map(c => c + c).join('');
-  if (h.length === 8) h = h.slice(0, 6);
-  return '#' + h;
-}
-function luminance(hex) {
-  const h = expandHex(hex).slice(1);
-  const rgb = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16) / 255)
-    .map(v => v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
-  return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
-}
-function contrast(a, b) {
-  const la = luminance(a), lb = luminance(b);
-  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
-}
-function parseStamp(html) {
-  const m = html.match(/<!--\s*tasty:\s*([\s\S]*?)-->/);
-  if (!m) return null;
-  const out = {};
-  const re = /(\w+)=("([^"]*)"|(\S+))/g;
-  let x;
-  while ((x = re.exec(m[1]))) out[x[1]] = x[3] !== undefined ? x[3] : x[4];
-  return out;
-}
-function stripHtml(html) {
-  return html
-    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
-    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-    .replace(/<!--[\s\S]*?-->/g, ' ')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&[a-z#0-9]+;/gi, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
-function collectCss(baseFile, html) {
-  let css = '';
-  // inline <style>
-  for (const m of html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)) css += '\n' + m[1];
-  // linked stylesheets (local only)
-  const dir = path.dirname(path.resolve(baseFile));
-  for (const m of html.matchAll(/<link[^>]+rel=["']?stylesheet["']?[^>]*>/gi)) {
-    const href = (m[0].match(/href=["']([^"']+)["']/) || [])[1];
-    if (!href || /^https?:|^\/\//.test(href)) continue;
-    const f = path.resolve(dir, href.split('?')[0]);
-    if (fs.existsSync(f)) css += '\n' + fs.readFileSync(f, 'utf8');
-  }
-  // inline style attributes
-  for (const m of html.matchAll(/\sstyle=["']([^"']*)["']/gi)) css += '\n.x{' + m[1] + '}';
-  return css;
-}
-
-function staticChecks(html, css, file) {
-  const r = [];
-  const cssNoComments = css.replace(/\/\*[\s\S]*?\*\//g, '');
-  const cssOutsideRoot = cssNoComments
-    .replace(/:root\s*\{[^}]*\}/g, '')
-    .replace(/\[data-theme[^\]]*\]\s*\{[^}]*\}/g, '');
-
-  // F1 token-only colours
-  const colorRe = /#[0-9a-fA-F]{3,8}\b|\brgba?\([^)]*\)|\bhsla?\([^)]*\)|\boklch\([^)]*\)/g;
-  const stray = [...cssOutsideRoot.matchAll(colorRe)].map(m => m[0]);
-  // allow pure black/white inside gradients? no: tokens only.
-  r.push(stray.length
-    ? stamp('FAIL', 'F1', `literal colour outside :root (${stray.length}): ${[...new Set(stray)].slice(0, 5).join(', ')} — use var(--token)`)
-    : stamp('PASS', 'F1', 'colours go through tokens'));
-
-  // F2 transition: all
-  r.push(/transition(?:-property)?\s*:\s*all\b/i.test(cssNoComments)
-    ? stamp('FAIL', 'F2', 'transition: all found — name the properties')
-    : stamp('PASS', 'F2', 'no transition: all'));
-
-  // F3 animating layout props (word-boundary lookbehind so border-bottom-width etc. do not count)
-  const animDecls = [...cssNoComments.matchAll(/(?:transition|animation)[^;{}]*:[^;{}]+;/gi)].map(m => m[0]).join(' ');
-  const layoutProp = /(?<![-\w])(width|height|top|left)(?![-\w])/.test(animDecls);
-  const keyLang = [...cssNoComments.matchAll(/@keyframes[^{]+\{([\s\S]*?)\}\s*\}/g)].map(m => m[1]).join(' ');
-  const layoutKf = /(?<![-\w])(width|height|top|left)(?![-\w])\s*:/.test(keyLang);
-  r.push((layoutProp || layoutKf)
-    ? stamp('FAIL', 'F3', 'animating width/height/top/left — use transform and opacity')
-    : stamp('PASS', 'F3', 'only transform/opacity animate'));
-
-  // F4 overflow / 100vw
-  const hasClip = /overflow-x\s*:\s*clip/i.test(cssNoComments);
-  const hasHidden = /overflow-x\s*:\s*hidden/i.test(cssNoComments);
-  const hasVw = /width\s*:\s*100vw/i.test(cssNoComments);
-  r.push((hasClip && !hasHidden && !hasVw)
-    ? stamp('PASS', 'F4', 'overflow-x: clip, no 100vw')
-    : stamp('FAIL', 'F4', `overflow set up wrong (clip:${hasClip}, hidden:${hasHidden}, 100vw:${hasVw}) — use overflow-x: clip on html and body, no 100vw`));
-
-  // F5 focus-visible
-  r.push(/:focus-visible/.test(cssNoComments)
-    ? stamp('PASS', 'F5', 'focus-visible present')
-    : stamp('FAIL', 'F5', 'no :focus-visible rule'));
-
-  // F6 reduced motion
-  r.push(/prefers-reduced-motion\s*:\s*reduce/.test(cssNoComments)
-    ? stamp('PASS', 'F6', 'reduced-motion fallback present')
-    : stamp('FAIL', 'F6', 'no prefers-reduced-motion fallback'));
-
-  // F7 purple slop gradient
-  const purple = /(linear|radial|conic)-gradient\([^)]*(7c3aed|8b5cf6|a855f7|6366f1|818cf8|4f46e5|c084fc|9333ea)/i.test(cssNoComments);
-  r.push(purple
-    ? stamp('FAIL', 'F7', 'purple/indigo gradient — the classic AI tell')
-    : stamp('PASS', 'F7', 'no purple gradient'));
-
-  // F8 emoji in copy
-  const emoji = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(html.replace(/<script[\s\S]*?<\/script>/gi, ''));
-  r.push(emoji
-    ? stamp('FAIL', 'F8', 'emoji found in markup — draw an SVG mark instead')
-    : stamp('PASS', 'F8', 'no emoji'));
-
-  // F9 container cap
-  r.push(/max-width\s*:/.test(cssNoComments)
-    ? stamp('PASS', 'F9', 'container capped')
-    : stamp('FAIL', 'F9', 'no max-width container — add one and let gutters grow'));
-
-  // F10 stamp
-  const st = parseStamp(html);
-  if (!st) r.push(stamp('FAIL', 'F10', 'no <!-- tasty: world=… family=… signature=… --> stamp in the HTML'));
-  else {
-    const missing = ['world', 'family', 'signature', 'display', 'ground', 'ink'].filter(k => !st[k]);
-    r.push(missing.length
-      ? stamp('FAIL', 'F10', `stamp missing fields: ${missing.join(', ')}`)
-      : stamp('PASS', 'F10', `stamp: ${st.world} · ${st.family} · display ${st.display} · signature ${st.signature}`));
-  }
-
-  // F11 signature marker
-  const sigEl = /data-tasty=["']signature["']/.test(html);
-  r.push(sigEl
-    ? stamp('PASS', 'F11', 'signature element marked')
-    : stamp('FAIL', 'F11', 'no element with data-tasty="signature"'));
-
-  // F12 word count
-  const words = stripHtml(html).split(/\s+/).filter(Boolean).length;
-  r.push(words > 800
-    ? stamp('WARN', 'F12', `page text is ${words} words — trim toward 450 for a one-pager`)
-    : stamp('PASS', 'F12', `page text ${words} words`));
-
-  // F13 italic single word in heading (Hallmark 38i)
-  const heads = [...html.matchAll(/<h[1-4][^>]*>([\s\S]*?)<\/h[1-4]>/gi)].map(m => m[1]);
-  const italicWord = heads.some(h => /\d+\s*<\/?[^>]*>\s*<em>\s*\w+\s*<\/em>|<em>\s*\w+\s*<\/em>[^<]+<|\b<em>[^<]+<\/em>\s*\w+/i.test(h) && (h.replace(/<[^>]+>/g, ' ').trim().split(/\s+/).length > 2));
-  r.push(italicWord
-    ? stamp('WARN', 'F13', 'one italic word inside a roman heading — italic a whole phrase or nothing')
-    : stamp('PASS', 'F13', 'no single italic word in headings'));
-
-  // F14 all-caps tracked label check (eyebrow slop)
-  const eyebrow = /letter-spacing\s*:\s*(0?\.\d+|[1-9]\d*)em[\s\S]{0,80}?text-transform\s*:\s*uppercase|text-transform\s*:\s*uppercase[\s\S]{0,80}?letter-spacing\s*:\s*(0?\.\d+|[1-9]\d*)em/i.test(cssNoComments);
-  r.push(eyebrow
-    ? stamp('WARN', 'F14', 'tracked uppercase label — the eyebrow tell. Use sentence case and open tracking, or accept with a reason')
-    : stamp('PASS', 'F14', 'no tracked uppercase labels'));
-
-  // F15 token count
-  const root = (cssNoComments.match(/:root\s*\{[^}]*\}/) || [''])[0];
-  const tokens = [...root.matchAll(/--[\w-]+\s*:\s*([^;]+);/g)].map(m => m[0]);
-  const colorTokens = tokens.filter(t => colorRe.test(t.split(':')[1] || ''));
-  r.push(colorTokens.length > 10
-    ? stamp('WARN', 'F15', `${colorTokens.length} colour tokens — the palette is drifting. Keep it under 8`)
-    : stamp('PASS', 'F15', `${colorTokens.length} colour tokens`));
-
-  return { results: r, stamp: st, words };
-}
-
-// Scroll the whole page so scroll-reveal observers fire, then return to the top.
-// Without this, a full-page screenshot shows reveal-on-scroll content as invisible.
-async function scrollThrough(page) {
-  await page.evaluate(async () => {
-    await new Promise(resolve => {
-      let y = 0;
-      const step = () => {
-        y += Math.round(window.innerHeight * 0.8);
-        window.scrollTo(0, y);
-        if (y < document.documentElement.scrollHeight + window.innerHeight) setTimeout(step, 70);
-        else { window.scrollTo(0, 0); setTimeout(resolve, 900); } // let reveals finish before capture
-      };
-      step();
-    });
-  });
-}
-
-// Serve the page's folder over a throwaway local server. Pages opened as file://
-// cannot load local fonts or fetch (browser security), so we never check that way.
-function serveDir(root) {
-  const mime = {
-    '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript',
-    '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.gif': 'image/gif',
-    '.woff2': 'font/woff2', '.woff': 'font/woff', '.json': 'application/json', '.mp4': 'video/mp4', '.webm': 'video/webm'
-  };
-  return new Promise((resolve) => {
-    const srv = http.createServer((req, res) => {
-      let rel = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-      let f = path.join(root, rel);
-      if (!f.startsWith(root)) { res.statusCode = 403; res.end(); return; }
-      if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, 'index.html');
-      if (!fs.existsSync(f)) { res.statusCode = 404; res.end('not found'); return; }
-      res.setHeader('Content-Type', mime[path.extname(f).toLowerCase()] || 'application/octet-stream');
-      fs.createReadStream(f).pipe(res);
-    });
-    srv.listen(0, '127.0.0.1', () => resolve({ server: srv, port: srv.address().port }));
-  });
-}
-
-// Launch Chrome/Chromium. On normal machines puppeteer's bundled Chrome just works.
-// On locked-down machines you can point at your own browser and libraries:
-//   TASTY_CHROME=/path/to/chrome TASTY_LIBS=/path/to/libs
-async function launchBrowser() {
-  const puppeteer = (await import('puppeteer')).default;
-  const opts = {
-    headless: 'shell',
-    args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-gpu', '--hide-scrollbars']
-  };
-  if (process.env.TASTY_CHROME) opts.executablePath = process.env.TASTY_CHROME;
-  if (process.env.TASTY_LIBS) opts.env = { ...process.env, LD_LIBRARY_PATH: process.env.TASTY_LIBS };
-  return puppeteer.launch(opts);
-}
-
-async function renderedChecks(file, args) {
-  const r = [];
-  try { await import('puppeteer'); }
-  catch { return { results: [stamp('WARN', 'R', 'puppeteer not installed — rendered checks skipped (run npm i in the skill folder)')], shots: [] }; }
-
-  const outDir = (opt('shots') && opt('shots') !== true) ? opt('shots') : 'shots';
-  fs.mkdirSync(outDir, { recursive: true });
-  const base = path.basename(file).replace(/\.html?$/i, '');
-  const browser = await launchBrowser();
-  const shots = [];
-  const root = path.dirname(path.resolve(file));
-  const { server, port } = await serveDir(root);
-  const url = `http://127.0.0.1:${port}/${encodeURIComponent(path.basename(file))}`;
-  try {
-    const page = await browser.newPage();
-
-    // desktop measure
-    await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
-    await page.goto(url, { waitUntil: 'load', timeout: 30000 }).catch(() => {});
-    await page.evaluate(() => document.fonts && document.fonts.ready).catch(() => {});
-    await scrollThrough(page);
-    await new Promise(res => setTimeout(res, 500));
-    const info = await page.evaluate(() => {
-      const vw = window.innerWidth, vh = window.innerHeight;
-      const doc = document.documentElement;
-      const p = document.querySelector('p');
-      const bodySize = p ? parseFloat(getComputedStyle(p).fontSize) : 16;
-      const heads = [...document.querySelectorAll('h1,h2,h3,h4')];
-      let maxHead = 0;
-      for (const h of heads) maxHead = Math.max(maxHead, parseFloat(getComputedStyle(h).fontSize));
-      const h1 = document.querySelector('h1');
-      const h1r = h1 ? h1.getBoundingClientRect() : null;
-      const ctas = [...document.querySelectorAll('a,button')].filter(el => {
-        const s = getComputedStyle(el); return el.offsetParent !== null && (el.matches('[data-tasty="cta"], .btn, .button, [class*="btn"], [class*="cta"], button, a[class*="primary"]') || parseFloat(s.fontSize) >= 15 && s.backgroundColor !== 'rgba(0, 0, 0, 0)');
-      });
-      const ctaFold = ctas.some(el => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= vh && r.width > 0; });
-      const sig = document.querySelector('[data-tasty="signature"]');
-      const sr = sig ? sig.getBoundingClientRect() : null;
-      const media = [...document.querySelectorAll('img,svg,canvas,video')].map(el => {
-        const rect = el.getBoundingClientRect();
-        return { tag: el.tagName.toLowerCase(), w: rect.width, h: rect.height, top: rect.top, bottom: rect.bottom };
-      });
-      const bigMedia = media.filter(m => m.w >= vw * 0.45 && m.h >= vh * 0.35);
-      const bigMediaAboveFold = bigMedia.some(m => m.top < vh && m.bottom > 0);
-      const sigAboveFold = !!sr && sr.top < vh && sr.bottom > 0 && sr.width > 0;
-      const shadows = [...document.querySelectorAll('*')].filter(el => {
-        const s = getComputedStyle(el).boxShadow;
-        return s && s !== 'none' && el.getBoundingClientRect().width > 0;
-      }).length;
-      const scrollW = doc.scrollWidth, innerW = window.innerWidth;
-      return {
-        bodySize, maxHead, h1Bottom: h1r ? h1r.bottom : null, h1Top: h1r ? h1r.top : null,
-        ctaFold, sigAboveFold, bigMediaCount: bigMedia.length, bigMediaAboveFold,
-        shadows, scrollW, innerW, vw, vh,
-        title: document.title, wordsHero: h1 ? h1.innerText.trim().split(/\s+/).length : 0,
-        h1w: h1r ? h1r.width : 0,
-        fontFaces: [...document.fonts].map(f => f.family + ':' + f.status)
-      };
-    });
-
-    // screenshots: the first screen (what the fold checks judge) and the full page
-    const foldShot = path.join(outDir, `${base}-fold.png`);
-    await page.screenshot({ path: foldShot });
-    shots.push(foldShot);
-    const deskShot = path.join(outDir, `${base}-desktop.png`);
-    await page.screenshot({ path: deskShot, fullPage: true });
-    shots.push(deskShot);
-
-    // mobile
-    const mpage = await browser.newPage();
-    await mpage.setViewport({ width: 390, height: 844, deviceScaleFactor: 1, isMobile: true });
-    await mpage.goto(url, { waitUntil: 'load', timeout: 30000 }).catch(() => {});
-    await mpage.evaluate(() => document.fonts && document.fonts.ready).catch(() => {});
-    await scrollThrough(mpage);
-    await new Promise(res => setTimeout(res, 400));
-    const mob = await mpage.evaluate(() => ({ scrollW: document.documentElement.scrollWidth, innerW: window.innerWidth }));
-    await mpage.screenshot({ path: path.join(outDir, `${base}-mobile-fold.png`) });
-    const mobShot = path.join(outDir, `${base}-mobile.png`);
-    await mpage.screenshot({ path: mobShot, fullPage: true });
-    shots.push(mobShot);
-
-    // R1 display ratio
-    const ratio = info.maxHead / info.bodySize;
-    r.push(ratio >= 3.0
-      ? stamp('PASS', 'R1', `display ratio ${ratio.toFixed(1)}× (${Math.round(info.maxHead)}px head vs ${info.bodySize}px body) — big enough`)
-      : ratio >= 2.2
-        ? stamp('WARN', 'R1', `display ratio ${ratio.toFixed(1)}× — could be bolder. Push one heading past 3× body`)
-        : stamp('FAIL', 'R1', `display ratio ${ratio.toFixed(1)}× — bland. Biggest heading is ${Math.round(info.maxHead)}px against ${info.bodySize}px body`));
-
-    // R2 horizontal overflow
-    r.push(info.scrollW <= info.innerW + 1
-      ? stamp('PASS', 'R2', 'no horizontal overflow at 1440')
-      : stamp('FAIL', 'R2', `horizontal overflow at 1440: ${info.scrollW}px content vs ${info.innerW}px window`));
-    r.push(mob.scrollW <= mob.innerW + 1
-      ? stamp('PASS', 'R2b', 'no horizontal overflow at 390')
-      : stamp('FAIL', 'R2b', `horizontal overflow at 390: ${mob.scrollW}px vs ${mob.innerW}px`));
-
-    // R3 hero fold
-    const foldOK = info.h1Bottom !== null && info.h1Bottom <= info.vh && info.h1Top < info.vh && info.ctaFold;
-    r.push(foldOK
-      ? stamp('PASS', 'R3', 'headline and an action fit above the fold at 1440×900')
-      : stamp('FAIL', 'R3', `hero does not fit the fold (h1 bottom ${info.h1Bottom === null ? 'n/a' : Math.round(info.h1Bottom)}px, cta in fold: ${info.ctaFold})`));
-
-    // R4 signature visible
-    r.push(info.sigAboveFold
-      ? stamp('PASS', 'R4', 'signature element sits above the fold')
-      : stamp('WARN', 'R4', 'signature element is not in the first screen — the poster rule wants it there'));
-
-    // R5 big custom visual
-    r.push((info.bigMediaCount > 0 || info.maxHead >= 100)
-      ? stamp('PASS', 'R5', `big visual present (${info.bigMediaCount} large media block(s), max head ${Math.round(info.maxHead)}px)`)
-      : stamp('FAIL', 'R5', 'no big visual: no media ≥45% viewport width and no headline ≥100px'));
-
-    // R6 shadows
-    r.push(info.shadows > 3
-      ? stamp('WARN', 'R6', `${info.shadows} elements with box-shadow — template smell. Flatten all but one`)
-      : stamp('PASS', 'R6', `box-shadow count ${info.shadows}`));
-
-    // R7 title
-    r.push(info.title && info.title.length > 2
-      ? stamp('PASS', 'R7', `title: ${info.title}`)
-      : stamp('WARN', 'R7', 'missing page title'));
-
-    // R8 web fonts actually load (a failed face means fallback text or no text at all)
-    const errFaces = (info.fontFaces || []).filter(x => /:error$/.test(x));
-    if (errFaces.length) r.push(stamp('FAIL', 'R8', `web font failed to load: ${errFaces.join(', ')} — check the @font-face paths, the local server, or that this machine has fontconfig`));
-    else if (info.fontFaces && info.fontFaces.length) r.push(stamp('PASS', 'R8', `fonts loaded: ${[...new Set(info.fontFaces)].join(', ')}`));
-    else r.push(stamp('PASS', 'R8', 'no webfonts declared (system fonts only)'));
-
-    // R9 text actually paints (zero-width headline = fonts or CSS hiding it)
-    r.push(info.h1w > 20
-      ? stamp('PASS', 'R9', `headline paints (${Math.round(info.h1w)}px wide)`)
-      : stamp('FAIL', 'R9', 'headline has no visible width — text is not rendering (missing font or hidden element)'));
-
-    return { results: r, shots, info };
-  } finally {
-    await browser.close();
-    server.close();
-  }
-}
 
 async function cmdCheck() {
   let files = pos();
@@ -644,6 +531,52 @@ async function cmdCheck() {
     }
   }
 
+  // F27 — the whole card, not only the family. Two builds can differ in family and still
+  // be the same site because they drew the same archetype, motion and signature.
+  if (st.stamp) {
+    const combo = st.stamp.combo;
+    if (!combo) results.push(stamp('NOTE', 'F27', 'no combo= in the stamp — the deck check is blind to this build. Deal a card and paste its stamp'));
+    else {
+      const prev = fs.existsSync(logPath) ? (readLog(logPath).builds || []) : [];
+      const twin = prev.find(b => b.combo === combo);
+      results.push(twin
+        ? stamp('WARN', 'F27', `combo ${combo} was already built as "${twin.subject}" — the deck exists so this does not happen. Redeal, or change two axes`)
+        : stamp('PASS', 'F27', `combo ${combo} is new`));
+    }
+  }
+
+  // F28 — every row is a door. A catalogue or a price table is a shop, not a list:
+  // a row with a name and a price and no way in is a dead end. Only the catalogue
+  // archetype and the table constraint are held to it, so a plain spec table stays legal.
+  const dataRows = [...html.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)]
+    .map(m => m[1])
+    .filter(row => /<td\b/i.test(row) && !/<th\b[^>]*scope=["']col/i.test(row));
+  if (dataRows.length) {
+    const dead = dataRows.filter(row => !/<a\b/i.test(row) && !/<button\b/i.test(row));
+    const shopping = st.stamp && (st.stamp.archetype === 'catalogue' || st.stamp.constraint === 'table');
+    results.push(dead.length === 0
+      ? stamp('PASS', 'F28', `every data row leads somewhere (${dataRows.length} row(s))`)
+      : stamp(shopping ? 'FAIL' : 'NOTE', 'F28', `${dead.length} of ${dataRows.length} data row(s) have no link or button — a catalogue row with a price and no way in is a dead end. Make each row a door (specimen, licence, mailto)`));
+  } else {
+    results.push(stamp('PASS', 'F28', 'no data rows to check (no table on the page)'));
+  }
+
+  // R17 — if this page is a recreation, read the score from CLONE.json (written by `match`).
+  const clonePath = path.join(path.dirname(path.resolve(file)), 'CLONE.json');
+  if (fs.existsSync(clonePath)) {
+    try {
+      const cl = JSON.parse(fs.readFileSync(clonePath, 'utf8'));
+      if (cl.page && path.basename(cl.page) === path.basename(file)) {
+        const sc = cl.score;
+        results.push(sc >= 92
+          ? stamp('PASS', 'R17', `fidelity ${sc}/100 against ${cl.reference} (pixels ${cl.axes.pixels} · palette ${cl.axes.palette} · type ${cl.axes.type} · layout ${cl.axes.layout})`)
+          : sc >= 75
+            ? stamp('WARN', 'R17', `fidelity ${sc}/100 against ${cl.reference} — close, not 1:1. Fix the lowest axis (pixels ${cl.axes.pixels}, palette ${cl.axes.palette}, type ${cl.axes.type}, layout ${cl.axes.layout})`)
+            : stamp('FAIL', 'R17', `fidelity ${sc}/100 against ${cl.reference} — this is not the reference yet (pixels ${cl.axes.pixels} · palette ${cl.axes.palette} · type ${cl.axes.type} · layout ${cl.axes.layout})`));
+      }
+    } catch { /* a broken CLONE.json is not a gate item */ }
+  }
+
   // contrast from tokens
   const root = (css.replace(/\/\*[\s\S]*?\*\//g, '').match(/:root\s*\{[^}]*\}/) || [''])[0];
   const tok = {};
@@ -658,19 +591,87 @@ async function cmdCheck() {
       : stamp('FAIL', 'C1', `ground/ink contrast only ${c.toFixed(1)}:1 — raise it to 4.5:1`));
   }
 
-  // print report
+  // Clone mode: a page that recreates a reference is judged on fidelity, not on the
+  // poster rules the reference itself never followed. R1/R9 and the hero-size items
+  // become notes, and R17 becomes the real test.
+  if (st.stamp && st.stamp.mode === 'clone') {
+    const exempt = new Set(['R1', 'R9', 'R3', 'R4']);
+    for (const x of results) {
+      if (exempt.has(x.id) && x.level === 'FAIL') {
+        x.level = 'NOTE';
+        x.msg = `clone mode — the reference makes a different choice here: ${x.msg}`;
+      }
+    }
+  }
+
+  // print report, grouped by tier
   const fails = results.filter(x => x.level === 'FAIL');
   const warns = results.filter(x => x.level === 'WARN');
+  const notes = results.filter(x => x.level === 'NOTE');
+  const tier = x => x.level === 'FAIL' ? 'floor' : x.level === 'WARN' ? 'reflex' : x.level === 'NOTE' ? 'finish' : 'pass';
+  const mark = x => x.level === 'FAIL' ? '✘' : x.level === 'WARN' ? '▲' : x.level === 'NOTE' ? '·' : '✔';
   console.log(`\nTASTY GATE — ${file}${opt('render') ? ' (rendered)' : ' (static only, add --render)'}\n`);
-  for (const x of results) {
-    const mark = x.level === 'FAIL' ? '✘' : x.level === 'WARN' ? '▲' : '✔';
-    console.log(`  ${mark} ${x.id.padEnd(3)} ${x.msg}`);
-  }
+  for (const x of results) console.log(`  ${mark(x)} ${x.id.padEnd(4)} [${tier(x)}] ${x.msg}`);
   if (info) console.log(`\n  measured: max head ${Math.round(info.maxHead)}px · body ${info.bodySize}px · shadows ${info.shadows} · words in h1 ${info.wordsHero}`);
   if (shots.length) console.log(`  shots: ${shots.join(', ')}`);
-  console.log(`\n  ${fails.length} FAIL · ${warns.length} WARN · ${results.length - fails.length - warns.length} PASS`);
-  if (fails.length) console.log('\n  Fix every FAIL before shipping. Fix or waive every WARN with a one-line reason in the brief.');
+  console.log(`\n  ${fails.length} FAIL (floor) · ${warns.length} WARN (reflex) · ${notes.length} NOTE (finish) · ${results.filter(x => x.level === 'PASS').length} PASS`);
+  if (fails.length) console.log('\n  Floor: every FAIL is fixed, never argued with.');
+  if (warns.length) console.log('  Reflex: every WARN gets one line in BRIEF.md — fix it, or say why it stays.');
+  if (notes.length) console.log('  Finish: NOTE items are advice. Take what makes the page better, leave the rest.');
   process.exit(fails.length ? 1 : 0);
+}
+
+// ─────────────────────────────────────────────────────────────── copy
+
+// Phrases that mark copy as written by a model that has read too many landing pages.
+// Adapted from the copy linter in Taste Skill (Leonxlnx/taste-skill) and Impeccable's slop list.
+const SLOP_PHRASES = [
+  'elevate your', 'elevate the', 'seamlessly', 'seamless', 'unleash', 'leverage', 'cutting-edge',
+  'state-of-the-art', 'world-class', 'game-chang', 'revolutioni', 'empower your', 'delve into',
+  'rich tapestry', 'a testament to', 'not just a', 'more than just a', "isn't just", 'where taste meets',
+  'experience the art of', 'crafted with passion', 'passion for', 'look no further', "whether you're",
+  'at the heart of', 'nestled in', 'hidden gem', "in today's", 'fast-paced', 'next level',
+  'reimagined', 'curated experience', 'bespoke experience', 'one-stop', 'solutions for all',
+  'take your', 'unlock the', 'transform your', 'the future of', 'designed to impress'
+];
+
+function cmdCopy() {
+  const files = pos();
+  const file = files[0] || 'index.html';
+  if (!fs.existsSync(file)) { console.error(`no such file: ${file}`); process.exit(1); }
+  const html = fs.readFileSync(file, 'utf8');
+  const text = stripHtml(html);
+  const lower = text.toLowerCase();
+
+  const hits = SLOP_PHRASES
+    .map(p => ({ p, n: lower.split(p).length - 1 }))
+    .filter(h => h.n > 0)
+    .sort((a, b) => b.n - a.n);
+
+  // structural tells in the prose
+  const sentences = text.split(/(?<=[.!?])\s+/).map(s => s.trim()).filter(s => s.length > 20);
+  const starts = new Map();
+  for (const s of sentences) {
+    const k = s.split(/\s+/).slice(0, 2).join(' ').toLowerCase();
+    starts.set(k, (starts.get(k) || 0) + 1);
+  }
+  const repeats = [...starts].filter(([, n]) => n >= 3).map(([k, n]) => `"${k}…" ×${n}`);
+  const lorem = /lorem ipsum/i.test(text);
+  const bangs = (text.match(/!/g) || []).length;
+  const latinate = (lower.match(/\b(utilise|utilize|facilitate|endeavour|endeavor|commence|prioritise|prioritize|optimise|optimize|implement|solution|innovative|dynamic|holistic)\b/g) || []).length;
+
+  const level = hits.length >= 3 ? 'FAIL' : hits.length ? 'WARN' : 'PASS';
+  console.log(`\nTASTY COPY — ${file}`);
+  if (hits.length) {
+    for (const h of hits.slice(0, 12)) console.log(`  ${level === 'FAIL' ? '✘' : '▲'} phrase  "${h.p}" ×${h.n} — say the real thing instead`);
+  } else console.log('  ✔ no stock phrases');
+  if (repeats.length) console.log(`  ▲ ${repeats.length} repeated sentence opening(s): ${repeats.slice(0, 4).join(', ')} — vary the rhythm`);
+  if (lorem) console.log('  ✘ placeholder Latin is still in the page');
+  if (bangs > 2) console.log(`  ▲ ${bangs} exclamation marks — one is plenty, none is calmer`);
+  if (latinate > 3) console.log(`  ▲ ${latinate} long business words — plain verbs read as real`);
+  if (!hits.length && !repeats.length && !lorem) console.log('  ✔ reads like a person who knows the place');
+  console.log('');
+  process.exit((hits.length >= 3 || lorem) ? 1 : 0);
 }
 
 // ─────────────────────────────────────────────────────────────── shot
@@ -722,18 +723,45 @@ function cmdWorlds() {
   for (const c of CONSTRAINTS) console.log(`- \`${c.id}\` — ${c.text}`);
   console.log('\n## Signatures\n');
   for (const s of SIGNATURES) console.log(`- \`${s.id}\` (${s.type}) — ${s.text}`);
+  console.log('\n## Archetypes (composition engines)\n');
+  for (const a of ARCHETYPES) console.log(`- \`${a.id}\` — ${a.text}`);
+  console.log('\n## Type pairs\n');
+  for (const t of TYPE_PAIRS) console.log(`- \`${t.id}\` — ${t.display} + ${t.body}${t.mono ? ' + ' + t.mono : ''}. ${t.note}`);
+  console.log('\n## Colour logics\n');
+  for (const c of COLOUR_LOGICS) console.log(`- \`${c.id}\` — ${c.rule}`);
+  console.log('\n## Motion engines\n');
+  for (const m of MOTIONS) console.log(`- \`${m.id}\` — ${m.text} Avoid: ${m.slop}`);
+  console.log('\n## Materials\n');
+  for (const m of MATERIALS) console.log(`- \`${m.id}\` — ${m.text}`);
+  console.log('\n## Grids\n');
+  for (const g of GRIDS) console.log(`- \`${g.id}\` — ${g.text}`);
+  console.log('\n## Directions\n');
+  for (const d of DIRECTIONS) console.log(`- \`${d.id}\` — matches \`${d.match.source}\`. ${d.rule}`);
+  console.log('\n## Structures (the tenth axis — how the page works)\n');
+  for (const s of STRUCTURES) console.log(`- \`${s.id}\` — ${s.text}\n  - build: ${s.build}\n  - not: ${s.bad}\n  - control: [${s.manip}] ${s.control}\n  - bar: ${s.evidence.site} — ${s.evidence.award}, ${s.evidence.studio} (${s.evidence.url})`);
+  console.log('\n## Studios\n');
+  for (const st of STUDIOS) console.log(`- \`${st.id}\` — ${st.name} (${st.url}). ${st.look}`);
+  const combos = WORLDS.length * ARCHETYPES.length * TYPE_PAIRS.length * COLOUR_LOGICS.length * MOTIONS.length * MATERIALS.length * GRIDS.length * SIGNATURES.length * CONSTRAINTS.length * STRUCTURES.length;
+  console.log(`\n## Combinations: ${combos.toLocaleString('en-US')}`);
 }
 
 // ─────────────────────────────────────────────────────────────── main
 
-const commands = { deal: cmdDeal, log: cmdLog, check: cmdCheck, shot: cmdShot, worlds: cmdWorlds };
+const commands = { deal: cmdDeal, log: cmdLog, check: cmdCheck, copy: cmdCopy, shot: cmdShot, worlds: cmdWorlds, study: cmdStudy, match: cmdMatch, direction: cmdDirection };
 if (!cmd || cmd === '--help' || cmd === '-h' || !commands[cmd]) {
   console.log('tasty — design skill for sites with a point of view\n');
-  console.log('  tasty.mjs deal  --subject "<what>" [--log tasty-log.json]   deal three worlds that clear the log');
+  console.log('  tasty.mjs deal  [--subject "<what>"] [--studio <id>] [--inspo <url>] [--direction "<words>"] [--seed <s>]');
+  console.log('                                                             deal three complete cards that clear the log');
+  console.log('  tasty.mjs study <url> | --list | --id <slug>               capture or read a reference spec');
+  console.log('  tasty.mjs match <spec.json> <page.html>                    score a build against the reference');
+  console.log('  tasty.mjs direction "<words>"                             turn a vague brief into a rule');
   console.log('  tasty.mjs check <page.html> [--render] [--log tasty-log.json]  run the gate (static + rendered)');
   console.log('  tasty.mjs shot  <page.html> [--out shots]                  screenshot desktop + mobile');
   console.log('  tasty.mjs log   --entry \'<json>\' [--log tasty-log.json]   record a build');
-  console.log('  tasty.mjs worlds                                           print the world catalog');
+  console.log('  tasty.mjs worlds                                           print the world catalog\n');
+  console.log('  awwwards.mjs list [--pages N]                              read the Sites of the Day archive');
+  console.log('  parity.mjs capture --winner <slug> | guide <slug> | score <slug> <page.html>');
+  console.log('                                                             measure a build against a real winner');
   process.exit(cmd && cmd !== '--help' && cmd !== '-h' ? 1 : 0);
 }
 await commands[cmd]();
