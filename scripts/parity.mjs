@@ -188,10 +188,20 @@ async function capture(url, opts = {}) {
         const r = i.getBoundingClientRect();
         return r.width >= 500 && r.height >= 40 && r.top + scrollY < 900;
       });
+      // Big images, video and canvas: the reference's artwork. A rebuild draws its own graphic
+      // in code at these boxes (SVG/canvas type, shapes, a generated still) — never a grey box.
+      const artwork = [...document.querySelectorAll('img,video,canvas')].filter(vis).map(el => {
+        const r = el.getBoundingClientRect();
+        return {
+          tag: el.tagName.toLowerCase(),
+          x: Math.round(r.left), y: Math.round(r.top + scrollY), w: Math.round(r.width), h: Math.round(r.height),
+          alt: (el.getAttribute('alt') || el.getAttribute('aria-label') || el.className || '').toString().split(' ')[0].slice(0, 40)
+        };
+      }).filter(a => a.w >= 400 && a.h >= 40).sort((a, b) => a.y - b.y || a.x - b.x).slice(0, 12);
       return {
         title: document.title,
         displayIsImage: !(h1 && h1.innerText.trim()) && bigHeadingImg,
-        boxes,
+        boxes, artwork,
         h1: h1 ? h1.innerText.trim().slice(0, 160) : '',
         palette,
         families: [...fams].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([f, n]) => ({ f, n })),
@@ -294,11 +304,17 @@ async function score(specPath, pageFile, opts = {}) {
       };
     });
 
+    // reference artwork boxes to report on: big images, video and canvas. Old specs without
+    // the list fall back to the captured boxes that are images or film.
+    const refArtwork = (spec.artwork && spec.artwork.length ? spec.artwork
+      : (spec.boxes || []).filter(b => ['img', 'video', 'canvas'].includes(b.media)).map(b => ({ tag: b.media, x: b.x, y: b.y, w: b.w, h: b.h, alt: (b.text || b.cls || '').slice(0, 40) })))
+      .filter(a => a.w >= 400 && a.h >= 40).slice(0, 8);
+
     // band-by-band pixel compare at 720px wide, 400px tall — the same grid as the profile.
     // Two numbers per band: colour error (MAE over every sampled pixel) and ink overlap
     // (Dice of the two ink masks, each measured from its own band ground). A page that is
     // only white scores well on colour error and nothing on ink overlap, which is the point.
-    const cmp = await page.evaluate(async ({ refUrl, buildUrl, refBands, buildBands }) => {
+    const cmp = await page.evaluate(async ({ refUrl, buildUrl, refBands, buildBands, artwork }) => {
       const load = src => new Promise((res, rej) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = () => rej(new Error('no image: ' + src)); i.src = src; });
       const [ri, bi] = await Promise.all([load(refUrl), load(buildUrl)]);
       const W = 720, BAND = 400;
@@ -342,8 +358,22 @@ async function score(specPath, pageFile, opts = {}) {
         const dice = (inkR + inkB) ? (2 * inter) / (inkR + inkB) : 1;
         bands.push({ y: y0, h: y1 - y0, mae: +(sum / n).toFixed(1), off: +(big / n * 100).toFixed(1), refInk: +(inkR / n * 100).toFixed(1), buildInk: +(inkB / n * 100).toFixed(1), dice: +dice.toFixed(2) });
       }
-      return { Hr, Hb, bands };
-    }, { refUrl, buildUrl: `http://127.0.0.1:${port}/.tasty-ref/build-full.png`, refBands: spec.bands || [], buildBands });
+      // artwork boxes: how much dark ink each side puts inside the reference's image boxes.
+      // Drawn artwork (SVG/canvas type, shapes, a generated still) raises buildDark; a grey or
+      // empty box does not. The same ink is already scored in the bands' overlap.
+      const darkShare = (px, H, a) => {
+        const x0 = Math.max(0, Math.round(a.x * W / 1440)), x1 = Math.min(W, Math.round((a.x + a.w) * W / 1440));
+        const y0 = Math.max(0, Math.round(a.y * W / 1440)), y1 = Math.min(H, Math.round((a.y + a.h) * W / 1440));
+        let n = 0, dk = 0;
+        for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+          const i = (y * W + x) * 4; n++;
+          if ((px[i] + px[i + 1] + px[i + 2]) / 3 < 90) dk++;
+        }
+        return n ? +(dk / n * 100).toFixed(1) : 0;
+      };
+      const art = (artwork || []).map(a => ({ ...a, refDark: darkShare(R, Hr, a), buildDark: darkShare(B, Hb, a) }));
+      return { Hr, Hb, bands, art };
+    }, { refUrl, buildUrl: `http://127.0.0.1:${port}/.tasty-ref/build-full.png`, refBands: spec.bands || [], buildBands, artwork: refArtwork });
 
     fs.copyFileSync(path.join(specDir, 'ref-full.png'), path.join(shotsOut, `${base}-parity-ref.png`));
 
@@ -425,7 +455,8 @@ async function score(specPath, pageFile, opts = {}) {
         refFamilies: (spec.families || []).slice(0, 4).map(f => f.f),
         buildFamilies: localSpec.families.slice(0, 4),
         refSections: (spec.sections || []).length,
-        bands: weighted.map(b => ({ ...b, step: Math.round(b.h) }))
+        bands: weighted.map(b => ({ ...b, step: Math.round(b.h) })),
+        artwork: cmp.art
       },
       fix: worst,
       shots: { ref: `${base}-parity-ref.png`, build: `${base}-parity-full.png` }
@@ -562,6 +593,10 @@ function printScore(o) {
   console.log(`  type     ref ${o.detail.refMaxNote ? '— (' + o.detail.refMaxNote + ')' : o.detail.refMax + 'px'} ${o.detail.refFamilies.join(', ')}`);
   console.log(`           build ${o.detail.buildMax}px ${o.detail.buildFamilies.join(', ')}`);
   if (o.detail.refPalette) console.log(`  palette  ref ${o.detail.refPalette.join(' ')}\n           build ${(o.detail.buildPalette || []).join(' ')}`);
+  if (o.detail.artwork && o.detail.artwork.length) {
+    console.log('  artwork  the reference uses images or film here; drawn ink counts the same in pixels');
+    for (const a of o.detail.artwork.slice(0, 6)) console.log(`           ${a.tag} ${a.x},${a.y} ${a.w}×${a.h}  dark ${a.refDark}% ref · ${a.buildDark}% build`);
+  }
   console.log('\n  worst bands (fix these first, top to bottom):');
   for (const f of o.fix) {
     console.log(`   ${String(f.score).padStart(3)}  ${f.band}  ink overlap ${Math.round((f.dice ?? 0) * 100)}%  ref ink ${f.refInk ?? '?'}% · build ${f.buildInk ?? '?'}%`);
@@ -570,8 +605,10 @@ function printScore(o) {
     for (const s of f.refSections) console.log(`        ${s}`);
   }
   console.log(`\n  images  ${o.shots.ref} | ${o.shots.build}`);
+  const artLow = (o.detail.artwork || []).some(a => a.refDark >= 2 && a.buildDark < Math.max(2, a.refDark * 0.25));
   if (!o.pass) console.log('  Next: match the ink and where it sits, the ground colour or the band rhythm toward the rows above, then score again.');
-  if (!o.pass) console.log('  Ceiling: pixels are 62% of the score. Without the reference\'s own artwork and fonts a rebuild tops out near 70–80; 92 needs its images, video and typefaces — or a page whose subject is type set live and layout.');
+  if (!o.pass && artLow) console.log('  An artwork box is still nearly empty: draw original art there in code (SVG/canvas type, shapes, a generated still) — never a grey or empty box.');
+  if (!o.pass) console.log('  Ceiling: pixels are 62% of the score. 92 needs the reference\'s own artwork or your own drawn artwork matched to its boxes (SVG/canvas type, shapes, a generated still); grey stand-ins top out near 70–80.');
 }
 
 // ───────────────────────────────────────────── main
@@ -589,9 +626,18 @@ function cmdGuide(specArg) {
   const pad = (v, n) => String(v ?? '').padEnd(n).slice(0, n);
   console.log(`\nGUIDE — ${s.title || s.slug} · ${s.url}`);
   const ground = (s.bands && s.bands[0] && s.bands[0].ground) || (s.palette[0] || {}).hex;
-  console.log(`  page ${s.height}px · ${s.displayIsImage ? 'display is an image (no DOM size)' : 'display ' + s.maxSize + 'px'} · body ${s.bodySize}px · ground ${ground}`);
+  console.log(`  page ${s.height}px · ${s.displayIsImage ? 'display is an image — draw it (see ARTWORK)' : 'display ' + s.maxSize + 'px'} · body ${s.bodySize}px · ground ${ground}`);
   console.log(`  families ${s.families.slice(0, 4).map(f => f.f).join(', ')}`);
   console.log(`  scale ${s.typeScale.slice(0, 8).map(t => t.size).join(' / ')}`);
+  const art = (s.artwork && s.artwork.length ? s.artwork
+    : (s.boxes || []).filter(b => ['img', 'video', 'canvas'].includes(b.media)).map(b => ({ tag: b.media, x: b.x, y: b.y, w: b.w, h: b.h, alt: (b.text || b.cls || '').slice(0, 40) })))
+    .filter(a => a.w >= 400 && a.h >= 40).slice(0, 8);
+  if (s.displayIsImage || art.length) {
+    console.log('\n  ARTWORK TO DRAW (images or film in the reference — no grey stand-ins)');
+    for (const a of art) console.log(`   ${pad(a.tag, 6)} x${String(a.x).padStart(4)} y${String(a.y).padStart(6)} ${pad(a.w + '×' + a.h, 10)} ${a.alt || ''}`);
+    console.log('   Draw an original graphic in code at these boxes: SVG/canvas type and shapes, or a generated still.');
+    console.log('   Never paste the reference image. score reads pixels, so your drawn ink counts like a photo.');
+  }
   console.log('\n  SECTIONS');
   for (const sec of (s.sections || [])) {
     console.log(`   ${pad(sec.tag, 8)} y${String(sec.y).padStart(6)} h${String(sec.h).padStart(5)}  ${pad(sec.bg || '', 9)} ${pad(sec.maxSize ? sec.maxSize + 'px' : '', 6)} ${pad(sec.font || '', 18)} ${sec.canvas ? 'canvas ' : ''}${sec.video ? 'video ' : ''}${sec.image ? 'media ' : ''}${sec.text.slice(0, 54)}`);
