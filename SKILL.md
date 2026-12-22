@@ -490,7 +490,7 @@ node scripts/tasty.mjs check index.html --render --log tasty-log.json
 Then log the build and update the brief:
 
 ```
-node scripts/tasty.mjs log --log tasty-log.json --entry '{"subject":"…","world":"monument","family":"monumental","constraintId":"caps-only","signatureId":"wordmark-clip","signatureType":"type","display":"Archivo Black","body":"Archivo","ground":"#f2f1ec","ink":"#0b0b0b","palette":["#f2f1ec","#0b0b0b","#0c8452c"],"notes":"…"}'
+node scripts/tasty.mjs log --log tasty-log.json --entry '{"subject":"…","world":"monument","family":"monumental","constraintId":"caps-only","signatureId":"wordmark-clip","signatureType":"type","display":"Archivo Black","body":"Archivo","ground":"#f2f1ec","ink":"#0b0b0b","palette":["#f2f1ec","#0b0b0b","#c8452c"],"notes":"…"}'
 ```
 
 ---
