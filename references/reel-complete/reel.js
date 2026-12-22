@@ -47,6 +47,8 @@ function mul(a, b) {
 function transM(x, y, z) { const m = new Float32Array(16); m[0] = m[5] = m[10] = m[15] = 1; m[12] = x; m[13] = y; m[14] = z; return m; }
 function scaleM(x, y, z) { const m = new Float32Array(16); m[0] = x; m[5] = y; m[10] = z; m[15] = 1; return m; }
 function rotZ(a) { const c = Math.cos(a), s = Math.sin(a), m = new Float32Array(16); m[0] = c; m[1] = s; m[4] = -s; m[5] = c; m[10] = 1; m[15] = 1; return m; }
+function rotX(a) { const c = Math.cos(a), s = Math.sin(a), m = new Float32Array(16); m[0] = 1; m[5] = c; m[6] = s; m[9] = -s; m[10] = c; m[15] = 1; return m; }
+function rotY(a) { const c = Math.cos(a), s = Math.sin(a), m = new Float32Array(16); m[0] = c; m[2] = -s; m[5] = 1; m[8] = s; m[10] = c; m[15] = 1; return m; }
 
 const VS_SKY = `
 attribute vec2 aPos;
@@ -176,6 +178,16 @@ function boot() {
   let index = 0;          // zero-based frame
   let shown = 0;          // eased position, in frames
 
+  // fit a line of type to the space it has, so a long title reads on a small frame
+  function fitText(x, text, maxW, px, weight, family) {
+    let s = px;
+    x.font = `${weight} ${s}px ${family}`;
+    while (s > 14 && x.measureText(text).width > maxW) {
+      s -= 2;
+      x.font = `${weight} ${s}px ${family}`;
+    }
+  }
+
   function drawFrame(x, f, X, Y, W, H, lit) {
     // a drawn still: ground, lamp, horizon, rings — one hue per reel
     const g = x.createLinearGradient(X, Y, X + W, Y + H);
@@ -203,10 +215,10 @@ function boot() {
       x.stroke();
     }
     x.fillStyle = `rgba(243,240,234,${lit ? 1 : 0.42})`;
-    x.font = '520 34px "Geist", sans-serif';
-    x.fillText(f.title, X + 26, Y + H - 52);
+    fitText(x, f.title, W - 52, 48, 540, '"Geist", sans-serif');
+    x.fillText(f.title, X + 26, Y + H - 56);
     x.fillStyle = `rgba(243,240,234,${lit ? 0.7 : 0.3})`;
-    x.font = '400 18px "Geist Mono", monospace';
+    fitText(x, `${f.year} — ${f.line}`, W - 52, 22, 400, '"Geist Mono", monospace');
     x.fillText(`${f.year} — ${f.line}`, X + 26, Y + H - 22);
     x.strokeStyle = `rgba(243,240,234,${lit ? 0.5 : 0.14})`;
     x.lineWidth = lit ? 2.5 : 1;
@@ -263,6 +275,9 @@ function boot() {
     const f = FRAMES[index];
     caption.textContent = `Frame ${f.n} of 4 · ${f.title} · ${f.year}`;
     if (input) input.value = String(f.n);
+    // the frame you chose lives in the address: #3 opens on the third frame
+    const key = '#' + f.n;
+    if (location.hash !== key && history.replaceState) history.replaceState(null, '', key);
   }
 
   function setFrame(n) {
@@ -291,6 +306,16 @@ function boot() {
       if (e.key === 'Enter') { setFrame(input.value); e.preventDefault(); }
     });
   }
+
+  // read the frame back from the address; a bad hash leaves the opening state
+  function fromHash() {
+    const m = /^#([1-4])$/.exec(location.hash || '');
+    if (m) index = Number(m[1]) - 1;
+    // repaint either way, so a bad hash is written back as the frame on screen
+    paint();
+  }
+  fromHash();
+  addEventListener('hashchange', fromHash);
 
   const state = { ptr: [0, 0], ease: [0, 0], t0: performance.now() };
   if (!CALM) addEventListener('pointermove', (e) => {
@@ -351,7 +376,12 @@ function boot() {
     gl.bindTexture(gl.TEXTURE_2D, tex);
     const stripW = portrait ? 3.45 : 5.7;
     const stripH = stripW * (820 / 1400);
-    const model = mul(transM(slide, 0.02, 0), mul(rotZ(slide * 0.35), scaleM(stripW, stripH, 1)));
+    // depth: the strip hangs in the room; it leans with the pointer, turns a little
+    // toward the chosen frame, sways when idle and tilts as the step lands
+    const sway = CALM ? 0 : Math.sin(now * 0.00029) * 0.024;
+    const turn = state.ease[0] * 0.14 + (index - 1.5) * 0.03 + sway;
+    const lean = -state.ease[1] * 0.12 + (CALM ? 0 : Math.sin(now * 0.00021) * 0.012);
+    const model = mul(transM(slide, 0.02, 0), mul(rotY(turn), mul(rotX(lean), mul(rotZ(slide * 0.35), scaleM(stripW, stripH, 1)))));
     gl.uniformMatrix4fv(TEX.uModel, false, model);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
 
@@ -404,7 +434,7 @@ function boot() {
   }
   sheet._painted = true;
 
-  window.__reel = { setFrame, get frame() { return index + 1; } };
+  window.__reel = { setFrame, get frame() { return index + 1; }, get hash() { return location.hash; } };
 }
 
 if (gl) boot();
