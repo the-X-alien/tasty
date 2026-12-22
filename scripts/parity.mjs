@@ -16,6 +16,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { serveDir, launchBrowser, scrollThrough, settle } from './lib.mjs';
+import { bandProfile, paletteFromBands } from './parity-bands.mjs';
+import { mirror } from './parity-mirror.mjs';
 
 const HERE = path.dirname(new URL(import.meta.url).pathname);
 const ROOT = path.dirname(HERE);
@@ -54,6 +56,16 @@ async function capture(url, opts = {}) {
     }
     await scrollThrough(page);
     await new Promise(r => setTimeout(r, 1200));
+    // Park the pointer in the corner, then wait for fonts and visible images. A pointer left on
+    // the content opens hover menus that sit over the screenshot; a font or image still loading
+    // leaves a half-drawn page that a rebuild would then be scored against.
+    await page.mouse.move(2, 2).catch(() => {});
+    await page.evaluate(async () => {
+      if (document.fonts && document.fonts.ready) await document.fonts.ready.catch(() => {});
+      const imgs = [...document.images].filter(i => { const r = i.getBoundingClientRect(); return r.width > 10 && r.height > 10; });
+      await Promise.race([Promise.all(imgs.map(i => i.complete ? 0 : new Promise(res => { i.onload = i.onerror = res; }))), new Promise(r => setTimeout(r, 5000))]);
+    }).catch(() => {});
+    await new Promise(r => setTimeout(r, 600));
 
     const fold = path.join(dir, 'ref-fold.png');
     const full = path.join(dir, 'ref-full.png');
@@ -66,8 +78,10 @@ async function capture(url, opts = {}) {
         return r.width > 2 && r.height > 2 && s.visibility !== 'hidden' && s.display !== 'none' && +s.opacity > 0.05;
       };
       const rgbs = c => {
-        const m = (c || '').match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)/);
+        const m = (c || '').match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/);
         if (!m) return null;
+        // a transparent background is no colour: rgba(0,0,0,0) must not read as #000000
+        if (m[4] !== undefined && +m[4] < 0.05) return null;
         return '#' + [+m[1], +m[2], +m[3]].map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
       };
       const areas = new Map();
@@ -96,9 +110,23 @@ async function capture(url, opts = {}) {
       const bodyP = [...document.querySelectorAll('p')].find(p => (p.innerText || '').trim().length > 40);
       const bodySize = bodyP ? Math.round(parseFloat(getComputedStyle(bodyP).fontSize)) : 16;
 
-      // section map, with the colour and the type that fill it
-      const sections = [...document.querySelectorAll('header,main>section,main>div,body>section,footer')]
-        .filter(vis).slice(0, 30).map(el => {
+      // section map, with the colour and the type that fill it.
+      // A site built inside one scroll wrapper hides every band under a single div, so step
+      // through wrappers that cover most of the page before taking the blocks inside them.
+      const secEls = (() => {
+        const docH = document.documentElement.scrollHeight;
+        let host = document.querySelector('main') || document.body;
+        for (let d = 0; d < 6; d++) {
+          const kids = [...host.children].filter(vis).filter(k => k.getBoundingClientRect().height >= 30);
+          if (!kids.length) break;
+          const tall = kids.slice().sort((a, b) => b.getBoundingClientRect().height - a.getBoundingClientRect().height)[0];
+          const th = tall.getBoundingClientRect().height;
+          if (kids.length === 1 || th > docH * 0.85 || (host === document.body && th > docH * 0.6)) { host = tall; continue; }
+          return kids;
+        }
+        return [...host.children].filter(vis).filter(k => k.getBoundingClientRect().height >= 30);
+      })();
+      const sections = secEls.slice(0, 30).map(el => {
           const r = el.getBoundingClientRect();
           const s = getComputedStyle(el);
           const heads = [...el.querySelectorAll('h1,h2,h3')].filter(vis);
@@ -113,7 +141,7 @@ async function capture(url, opts = {}) {
             video: !!el.querySelector('video'),
             maxSize: maxSize ? Math.round(maxSize) : null,
             font: firstHead ? fam(getComputedStyle(firstHead).fontFamily) : null,
-            text: (el.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 120)
+            text: (el.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 120) || (el.querySelector('img')?.alt || '').trim().slice(0, 80) || (el.className || '').toString().split(' ')[0]
           };
         });
 
@@ -151,10 +179,18 @@ async function capture(url, opts = {}) {
           };
         })
         .filter(b => b.w > 4 && b.h > 4 && b.y < 2400)
+        // per-letter spans (split-text headlines) hide the real blocks: drop the tiny ones
+        .filter(b => !(b.tag === 'span' && b.w < 26))
         .sort((a, b) => a.y - b.y || a.x - b.x)
-        .slice(0, 90);
+        .slice(0, 120);
+      // A headline set as an image has no DOM font size (it reads the body size, usually 16px).
+      const bigHeadingImg = [...document.querySelectorAll('img')].filter(vis).some(i => {
+        const r = i.getBoundingClientRect();
+        return r.width >= 500 && r.height >= 40 && r.top + scrollY < 900;
+      });
       return {
         title: document.title,
+        displayIsImage: !(h1 && h1.innerText.trim()) && bigHeadingImg,
         boxes,
         h1: h1 ? h1.innerText.trim().slice(0, 160) : '',
         palette,
@@ -168,70 +204,18 @@ async function capture(url, opts = {}) {
       };
     });
 
+    const bands = await bandProfile(full);
     const specOut = {
       url, slug, captured: new Date().toISOString().slice(0, 16).replace('T', ' '),
       shots: { fold: 'ref-fold.png', full: 'ref-full.png' },
       ...spec,
-      bands: await bandProfile(full)
+      // the palette comes from the pixels, not from CSS: a white page can sit in a black
+      // body with a white overlay, and the DOM then reports black as its main colour
+      palette: paletteFromBands(bands),
+      bands
     };
     fs.writeFileSync(path.join(dir, 'spec.json'), JSON.stringify(specOut, null, 2) + '\n');
     return { dir, spec: specOut };
-  } finally { await browser.close(); }
-}
-
-// Read the reference screenshot in 400px bands: dominant colours, ink coverage, edge density.
-// This is what "looks like the reference" means in numbers a build can be held to.
-async function bandProfile(file) {
-  const b64 = fs.readFileSync(file).toString('base64');
-  const browser = await launchBrowser();
-  const page = await browser.newPage();
-  try {
-    return await page.evaluate(async ({ b64, band }) => {
-      const img = new Image();
-      await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = 'data:image/png;base64,' + b64; });
-      const W = 720;
-      const H = Math.round(img.height * W / img.width);
-      const c = document.createElement('canvas'); c.width = W; c.height = H;
-      const x = c.getContext('2d'); x.drawImage(img, 0, 0, W, H);
-      const d = x.getImageData(0, 0, W, H).data;
-      const out = [];
-      for (let y0 = 0; y0 < H; y0 += band) {
-        const y1 = Math.min(H, y0 + band);
-        const counts = new Map();
-        let ink = 0, edges = 0;
-        for (let y = y0; y < y1; y++) {
-          for (let px = 0; px < W; px++) {
-            const i = (y * W + px) * 4;
-            const k = (d[i] >> 4 << 4) + ',' + (d[i + 1] >> 4 << 4) + ',' + (d[i + 2] >> 4 << 4);
-            counts.set(k, (counts.get(k) || 0) + 1);
-            // ink = pixels far from the band's own ground, measured later
-            if (px > 0) {
-              const j = (y * W + px - 1) * 4;
-              const g = Math.abs(d[i] - d[j]) + Math.abs(d[i + 1] - d[j + 1]) + Math.abs(d[i + 2] - d[j + 2]);
-              if (g > 60) edges++;
-            }
-          }
-        }
-        const top = [...counts].sort((a, b) => b[1] - a[1]);
-        const ground = top[0][0].split(',').map(Number);
-        for (let y = y0; y < y1; y++) {
-          for (let px = 0; px < W; px++) {
-            const i = (y * W + px) * 4;
-            const dist = Math.abs(d[i] - ground[0]) + Math.abs(d[i + 1] - ground[1]) + Math.abs(d[i + 2] - ground[2]);
-            if (dist > 42) ink++;
-          }
-        }
-        const n = (y1 - y0) * W;
-        out.push({
-          y: y0, h: y1 - y0,
-          ground: '#' + ground.map(v => v.toString(16).padStart(2, '0')).join(''),
-          colours: top.slice(0, 4).map(([k, v]) => ({ hex: '#' + k.split(',').map(Number).map(v => v.toString(16).padStart(2, '0')).join(''), share: +(v / n * 100).toFixed(1) })),
-          ink: +(ink / n * 100).toFixed(1),
-          edges: +(edges / n * 100).toFixed(1)
-        });
-      }
-      return out;
-    }, { b64, band: 400 });
   } finally { await browser.close(); }
 }
 
@@ -271,15 +255,23 @@ async function score(specPath, pageFile, opts = {}) {
     await scrollThrough(page).catch(() => {});
     await new Promise(r => setTimeout(r, 1200));
     await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {});
-    await new Promise(r => setTimeout(r, 400));
+    await page.mouse.move(2, 2).catch(() => {});
+    await page.evaluate(async () => {
+      if (document.fonts && document.fonts.ready) await document.fonts.ready.catch(() => {});
+      const imgs = [...document.images].filter(i => { const r = i.getBoundingClientRect(); return r.width > 10 && r.height > 10; });
+      await Promise.race([Promise.all(imgs.map(i => i.complete ? 0 : new Promise(res => { i.onload = i.onerror = res; }))), new Promise(r => setTimeout(r, 5000))]);
+    }).catch(() => {});
+    await new Promise(r => setTimeout(r, 600));
 
     const full = path.join(shotsOut, `${base}-parity-full.png`);
     await page.screenshot({ path: full, fullPage: true });
     fs.copyFileSync(full, path.join(refDir, 'build-full.png'));
+    // read the build's own band profile from the same pixels the comparison uses
+    const buildBands = await bandProfile(full);
 
     const localSpec = await page.evaluate(() => {
       const vis = el => { const r = el.getBoundingClientRect(), s = getComputedStyle(el); return r.width > 2 && r.height > 2 && s.display !== 'none'; };
-      const rgbs = c => { const m = (c || '').match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)/); return m ? '#' + [+m[1], +m[2], +m[3]].map(v => Math.round(v).toString(16).padStart(2, '0')).join('') : null; };
+      const rgbs = c => { const m = (c || '').match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/); if (!m || (m[4] !== undefined && +m[4] < 0.05)) return null; return '#' + [+m[1], +m[2], +m[3]].map(v => Math.round(v).toString(16).padStart(2, '0')).join(''); };
       const areas = new Map();
       for (const el of document.querySelectorAll('body *')) {
         if (!vis(el)) continue;
@@ -302,8 +294,11 @@ async function score(specPath, pageFile, opts = {}) {
       };
     });
 
-    // band-by-band pixel compare at 720px wide, 400px tall — the same grid as the profile
-    const cmp = await page.evaluate(async ({ refUrl, buildUrl }) => {
+    // band-by-band pixel compare at 720px wide, 400px tall — the same grid as the profile.
+    // Two numbers per band: colour error (MAE over every sampled pixel) and ink overlap
+    // (Dice of the two ink masks, each measured from its own band ground). A page that is
+    // only white scores well on colour error and nothing on ink overlap, which is the point.
+    const cmp = await page.evaluate(async ({ refUrl, buildUrl, refBands, buildBands }) => {
       const load = src => new Promise((res, rej) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = () => rej(new Error('no image: ' + src)); i.src = src; });
       const [ri, bi] = await Promise.all([load(refUrl), load(buildUrl)]);
       const W = 720, BAND = 400;
@@ -314,52 +309,82 @@ async function score(specPath, pageFile, opts = {}) {
         return x.getImageData(0, 0, W, H).data;
       };
       const R = cv(ri, Hr), B = cv(bi, Hb);
+      const rgb = h => (h && h[0] === '#') ? [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)) : [255, 255, 255];
       const bands = [];
       const H = Math.max(Hr, Hb);
       for (let y0 = 0; y0 < H; y0 += BAND) {
         const y1 = Math.min(H, y0 + BAND);
-        let sum = 0, n = 0, big = 0;
+        const rG = rgb((refBands.find(x => x.y === y0) || {}).ground);
+        const bG = rgb((buildBands.find(x => x.y === y0) || {}).ground);
+        let sum = 0, n = 0, big = 0, inkR = 0, inkB = 0, inter = 0;
         const step = 2;                     // sample every 2nd pixel: same shape, 4× faster
         for (let y = y0; y < y1; y += 1) {
           for (let x = 0; x < W; x += step) {
             const inR = y < Hr, inB = y < Hb;
-            let d;
-            if (inR && inB) {
+            let d, ir = false, ib = false;
+            if (inR) {
               const i = (y * W + x) * 4;
-              d = (Math.abs(R[i] - B[i]) + Math.abs(R[i + 1] - B[i + 1]) + Math.abs(R[i + 2] - B[i + 2])) / 3;
-            } else d = 90;                  // one page ends here: that band is missing
+              if (inB) d = (Math.abs(R[i] - B[i]) + Math.abs(R[i + 1] - B[i + 1]) + Math.abs(R[i + 2] - B[i + 2])) / 3;
+              else d = 90;                  // the build ends here: that band is missing
+              ir = Math.abs(R[i] - rG[0]) + Math.abs(R[i + 1] - rG[1]) + Math.abs(R[i + 2] - rG[2]) > 42;
+              if (inB) ib = Math.abs(B[i] - bG[0]) + Math.abs(B[i + 1] - bG[1]) + Math.abs(B[i + 2] - bG[2]) > 42;
+            } else {
+              d = 90;
+              if (inB) { const i = (y * W + x) * 4; ib = Math.abs(B[i] - bG[0]) + Math.abs(B[i + 1] - bG[1]) + Math.abs(B[i + 2] - bG[2]) > 42; }
+            }
             sum += d; n++;
             if (d > 40) big++;
+            if (ir) inkR++;
+            if (ib) inkB++;
+            if (ir && ib) inter++;
           }
         }
-        bands.push({ y: y0, h: y1 - y0, mae: +(sum / n).toFixed(1), off: +(big / n * 100).toFixed(1) });
+        const dice = (inkR + inkB) ? (2 * inter) / (inkR + inkB) : 1;
+        bands.push({ y: y0, h: y1 - y0, mae: +(sum / n).toFixed(1), off: +(big / n * 100).toFixed(1), refInk: +(inkR / n * 100).toFixed(1), buildInk: +(inkB / n * 100).toFixed(1), dice: +dice.toFixed(2) });
       }
       return { Hr, Hb, bands };
-    }, { refUrl, buildUrl: `http://127.0.0.1:${port}/.tasty-ref/build-full.png` });
+    }, { refUrl, buildUrl: `http://127.0.0.1:${port}/.tasty-ref/build-full.png`, refBands: spec.bands || [], buildBands });
 
     fs.copyFileSync(path.join(specDir, 'ref-full.png'), path.join(shotsOut, `${base}-parity-ref.png`));
 
-    const bandScore = b => Math.max(0, 100 - b.mae * 1.55);
+    // A band's score blends colour error with ink overlap. The overlap weight grows with the
+    // ink in the band (75% at 3% ink and above, linear below), so a white band cannot score
+    // 90+ by being blank while the reference has text or a picture there — the old MAE-only
+    // score did exactly that: an empty white page at the right height was scoring 64/100.
+    const bandScore = b => {
+      const maeScore = Math.max(0, 100 - b.mae * 1.55);
+      const w = 0.75 * Math.min(1, Math.max(b.refInk || 0, b.buildInk || 0) / 3);
+      return maeScore * (1 - w) + (b.dice ?? 0) * 100 * w;
+    };
     const weighted = cmp.bands.map(b => ({ ...b, score: Math.round(bandScore(b)) }));
     const pixelScore = weighted.length ? weighted.reduce((a, b) => a + b.score * b.h, 0) / weighted.reduce((a, b) => a + b.h, 0) : 0;
 
-    // palette: the reference's colours must be present, in a similar share
+    // palette: the reference's colours must be present, in a similar share.
+    // Both sides are read from the pixels of the full-page shot — the same way the bands are —
+    // so a colour painted by an image still counts and a CSS colour under an overlay does not.
+    // Old specs without band colours fall back to their saved palette.
+    const refPal0 = paletteFromBands(spec.bands || []);
+    const refPal = refPal0.length ? refPal0 : (spec.palette || []);
+    const localPal = paletteFromBands(buildBands);
     const hexDist = (a, b) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); const [x, y] = [p(a), p(b)]; return Math.sqrt(2 * (x[0] - y[0]) ** 2 + 4 * (x[1] - y[1]) ** 2 + 3 * (x[2] - y[2]) ** 2) / 3; };
     let palSum = 0, palW = 0;
-    for (const p of spec.palette.slice(0, 6)) {
-      const d = Math.min(...localSpec.palette.map(l => hexDist(p.hex, l.hex)), 255);
+    for (const p of refPal.slice(0, 6)) {
+      const d = Math.min(...localPal.map(l => hexDist(p.hex, l.hex)), 255);
       const w = Math.sqrt(p.w || 1);
       palSum += Math.max(0, 100 - d * 1.5) * w; palW += w;
     }
     const palScore = palW ? palSum / palW : 50;
 
-    // type: display size, scale ratio, families
+    // type: display size and families.
+    // A headline baked into an image has no DOM size (it reads the body size, usually 16px).
+    // Scoring a text build against that 16px punishes it for setting type at all, so on those
+    // references only the families count and the size row of the report says why.
     const sizeScore = Math.max(0, 100 - Math.abs((spec.maxSize || 64) - localSpec.maxSize) * 1.5);
     const refFams = (spec.families || []).map(f => f.f.toLowerCase());
     const locFams = localSpec.families.map(f => f.toLowerCase());
     const shared = refFams.filter(f => locFams.some(l => l.includes(f) || f.includes(l)));
     const famScore = refFams.length ? Math.min(100, shared.length / Math.max(1, Math.min(refFams.length, 3)) * 100) : 70;
-    const typeScore = 0.55 * sizeScore + 0.45 * famScore;
+    const typeScore = spec.displayIsImage ? famScore : 0.55 * sizeScore + 0.45 * famScore;
 
     // rhythm: page length and section count against the reference
     const lenScore = Math.max(0, 100 - Math.abs(1 - localSpec.height / (spec.height || 1)) * 100);
@@ -368,15 +393,20 @@ async function score(specPath, pageFile, opts = {}) {
     const overall = Math.round(0.62 * pixelScore + 0.16 * palScore + 0.07 * typeScore + 0.15 * rhythmScore);
 
     // fix list: the worst bands, with what the reference puts there
+    const pxScale = (spec.height || cmp.Hr * 2) / cmp.Hr;   // 720-wide band pixels → page pixels
     const worst = [...weighted].sort((a, b) => a.score - b.score).slice(0, 6).map(b => {
-      const secs = (spec.sections || []).filter(s => s.y + s.h > b.y * (spec.height / cmp.Hr) && s.y < (b.y + b.h) * (spec.height / cmp.Hr)).slice(0, 3);
+      const secs = (spec.sections || []).filter(s => s.y + s.h > b.y * pxScale && s.y < (b.y + b.h) * pxScale).slice(0, 3);
       const prof = (spec.bands || []).find(x => x.y === b.y);
+      const bprof = buildBands.find(x => x.y === b.y);
       return {
-        band: `${b.y}–${b.y + b.h}px`, score: b.score, mae: b.mae,
+        band: `${Math.round(b.y * pxScale)}–${Math.round((b.y + b.h) * pxScale)}px`, score: b.score, mae: b.mae, dice: b.dice ?? 0,
         refGround: prof ? prof.ground : null,
         refInk: prof ? prof.ink : null,
         refColours: prof ? prof.colours.map(c => c.hex) : [],
-        refSections: secs.map(s => `${s.tag} ${s.bg || ''} ${s.maxSize || ''}px ${s.text.slice(0, 60)}`)
+        buildGround: bprof ? bprof.ground : null,
+        buildInk: bprof ? bprof.ink : null,
+        buildColours: bprof ? bprof.colours.map(c => c.hex) : [],
+        refSections: secs.map(s => [s.tag, s.bg, s.maxSize ? s.maxSize + 'px' : '', s.text].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim().slice(0, 84))
       };
     });
 
@@ -388,6 +418,10 @@ async function score(specPath, pageFile, opts = {}) {
       detail: {
         refHeight: spec.height, buildHeight: localSpec.height,
         refMax: spec.maxSize, buildMax: localSpec.maxSize,
+        displayIsImage: !!spec.displayIsImage,
+        refMaxNote: spec.displayIsImage ? 'headline is an image — no DOM display size' : null,
+        refPalette: refPal.slice(0, 6).map(p => p.hex),
+        buildPalette: localPal.slice(0, 6).map(p => p.hex),
         refFamilies: (spec.families || []).slice(0, 4).map(f => f.f),
         buildFamilies: localSpec.families.slice(0, 4),
         refSections: (spec.sections || []).length,
@@ -399,197 +433,6 @@ async function score(specPath, pageFile, opts = {}) {
     fs.writeFileSync(path.join(pageDir, 'PARITY.json'), JSON.stringify(out, null, 2) + '\n');
     return out;
   } finally { await browser.close(); server.close(); }
-}
-
-// ───────────────────────────────────────────── mirror
-
-// A redraw scores about 70 and still looks like a guess. This keeps the real page:
-// every file the browser asks for is saved at its own path, so the app's own module
-// imports, its fonts, its photos and its motion still resolve. Same markup, same type,
-// same pictures. That is what 1:1 means in practice.
-
-const TEXT_EXT = /\.(html?|css|js|mjs|json|svg|xml|txt|webmanifest|map)$/i;
-
-// Where a fetched file lives in the copy. The site's own paths are kept exactly, so its
-// module imports still resolve. Files from another host go under _ext/<host>/ so two CDNs
-// that both serve /app.js cannot overwrite each other.
-function pathFor(u, primary = new Set()) {
-  let url;
-  try { url = new URL(u); } catch { return 'index.html'; }
-  let p = '';
-  try { p = decodeURIComponent(url.pathname); } catch { p = url.pathname; }
-  if (!p || p === '/') p = '/index.html';
-  if (p.endsWith('/')) p += 'index.html';
-  const rel = p.replace(/^\/+/, '').split('/')
-    .map(s => s.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 90) || '_')
-    .join('/');
-  const host = url.host.replace(/[^a-zA-Z0-9._-]/g, '_');
-  return (primary.has(host) ? '' : `_ext/${host}/`) + rel;
-}
-
-// The relative road from one saved file to another.
-function relTo(fromFile, toPath) {
-  const from = fromFile.split('/').slice(0, -1);
-  const to = toPath.split('/');
-  let i = 0;
-  while (i < from.length && i < to.length - 1 && from[i] === to[i]) i++;
-  return '../'.repeat(from.length - i) + to.slice(i).join('/');
-}
-
-// Make a saved file point at its own neighbours. A file two folders deep needs "../../".
-// `map` holds every absolute URL that was saved, so a copy works with the network off.
-function rewrites(text, localPath, hosts, map = new Map()) {
-  const pre = '../'.repeat(localPath.split('/').length - 1);
-  let out = text;
-  // a URL that was saved → the local file
-  out = out.replace(/https?:\/\/[^\s"'`)\\<>]+/g, m => {
-    const hit = map.get(m) || map.get(m.replace(/[?#].*$/, ''));
-    return hit ? relTo(localPath, hit) : m;
-  });
-  // anything still on the site's own host, saved or not
-  for (const h of hosts) {
-    const dead = h.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    out = out.replace(new RegExp('https?:\\/\\/' + dead, 'g'), pre.replace(/\/$/, ''));
-    out = out.replace(new RegExp('\\/\\/' + dead, 'g'), pre.replace(/\/$/, ''));
-  }
-  // "/assets/app.js" → "assets/app.js" at the top, "../assets/app.js" one folder down
-  out = out.replace(/(["'`])\/(?!\/)([^"'`\s)<>]*)\1/g, (m, q, rest) => q + (rest ? pre + rest : '') + q);
-  out = out.replace(/url\(\s*(["']?)\/(?!\/)([^)"']*)\1\s*\)/g, (m, q, rest) => `url(${q}${pre}${rest}${q})`);
-  // srcset carries several paths in one attribute
-  out = out.replace(/(\bsrcset|imagesrcset|data-srcset)="([^"]*)"/gi,
-    (m, attr, val) => `${attr}="${val.replace(/(^|,\s*)\/(?!\/)/g, (x, lead) => lead + (pre || ''))}"`);
-  return out;
-}
-
-async function mirror(url, opts = {}) {
-  const slug = opts.id || slugify(url);
-  const dir = path.join(CLONES, slug);
-  fs.rmSync(dir, { recursive: true, force: true });
-  fs.mkdirSync(dir, { recursive: true });
-  const browser = await launchBrowser();
-  const page = await browser.newPage();
-  const got = new Map();       // absolute url -> { buf, mime }
-  const pending = [];
-  try {
-    await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
-    await page.setUserAgent('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36');
-    page.on('response', res => {
-      const u = res.url();
-      if (!/^https?:/.test(u) || res.status() >= 400) return;
-      pending.push(res.buffer().then(buf => {
-        if (!buf || !buf.length) return;
-        const h = res.headers();
-        got.set(u, { buf, mime: h['content-type'] || '', enc: '' }); // buffer() is already decoded
-      }).catch(() => {}));
-    });
-    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 }).catch(() => {});
-    await settle(page).catch(() => {});
-    await new Promise(r => setTimeout(r, opts.wait ?? 9000));
-    for (const [x, y] of [[720, 400], [900, 300], [700, 500], [1100, 700]]) {
-      await page.mouse.move(x, y, { steps: 5 }).catch(() => {});
-      await new Promise(r => setTimeout(r, 350));
-    }
-    await scrollThrough(page).catch(() => {});
-    await new Promise(r => setTimeout(r, 2500));
-    await Promise.all(pending).catch(() => {});
-
-    const html = await page.content();
-    const pageUrl = page.url() || url;
-    const hosts = [...new Set([new URL(url).host, (() => { try { return new URL(pageUrl).host; } catch { return new URL(url).host; } })()])];
-
-    // write every file at the path the site used, so the app's own imports still resolve
-    let bytes = 0;
-    const written = [];
-    const primary = new Set(hosts);
-    const map = new Map();      // absolute url → path in the copy
-    for (const [u, { buf, mime, enc }] of got) {
-      const rel = pathFor(u, primary);
-      const abs = path.join(dir, rel);
-      fs.mkdirSync(path.dirname(abs), { recursive: true });
-      fs.writeFileSync(abs, buf);
-      bytes += buf.length;
-      written.push({ rel, mime, enc });
-      map.set(u, rel);
-      map.set(u.replace(/[?#].*$/, ''), rel);
-    }
-    // Lazy images keep offering sizes the browser never asked for (600w, 700w, 900w…).
-    // When the copy is opened at another width it picks one of those and gets a blank.
-    // So fetch every same-site file the saved text mentions, then rewrite.
-    const origin = new URL(pageUrl || url).origin;
-    const queue = new Set();
-    const notes = [];
-    for (const { rel } of written) {
-      if (!TEXT_EXT.test(rel)) continue;
-      notes.push(fs.readFileSync(path.join(dir, rel), 'utf8'));
-    }
-    notes.push(html);
-    const SKIP_HOST = /(^|\.)(googletagmanager|google-analytics|doubleclick|facebook|hotjar|segment|mixpanel|sentry|intercom|clarity\.ms|cloudflareinsights|vercel-insights)\./i;
-    for (const text of notes) {
-      for (const m of text.match(/https?:\/\/[^\s"'`)\\<>]+/g) || []) {
-        let h = '';
-        try { h = new URL(m).host; } catch { continue; }
-        if (SKIP_HOST.test(h)) continue;
-        if (!map.has(m) && !map.has(m.split('?')[0])) queue.add(m);
-      }
-      for (const m of text.match(/["'(]\/(?!\/)[^"'`\s)<>]+/g) || []) {
-        const u = origin + m.slice(1);
-        if (!map.has(u) && !map.has(u.split('?')[0])) queue.add(u);
-      }
-    }
-    const want = [...queue].slice(0, 600);
-    let added = 0;
-    for (let i = 0; i < want.length; i += 8) {
-      await Promise.all(want.slice(i, i + 8).map(async u => {
-        try {
-          const r = await fetch(u, { headers: { 'user-agent': 'Mozilla/5.0 (X11; Linux x86_64) Chrome/159.0.0.0 Safari/537.36', referer: pageUrl || url } });
-          if (!r.ok) return;
-          const buf = Buffer.from(await r.arrayBuffer());
-          if (!buf.length || buf.length > 12 * 1024 * 1024) return;
-          const rel = pathFor(u, primary);
-          const abs = path.join(dir, rel);
-          fs.mkdirSync(path.dirname(abs), { recursive: true });
-          fs.writeFileSync(abs, buf);
-          bytes += buf.length; added++;
-          written.push({ rel, mime: r.headers.get('content-type') || '', enc: '' });
-          map.set(u, rel); map.set(u.split('?')[0], rel);
-        } catch {}
-      }));
-    }
-
-    // rewrite the text files now that the whole set is on disk
-    for (const { rel } of written) {
-      if (!TEXT_EXT.test(rel)) continue;
-      const abs = path.join(dir, rel);
-      const text = fs.readFileSync(abs, 'utf8');
-      fs.writeFileSync(abs, rewrites(text, rel, hosts, map));
-    }
-
-    // keep the type and encoding of each file, so the copy's own server can hand them back
-    const headMap = {};
-    for (const { rel, mime, enc } of written) headMap[rel] = { type: mime || undefined, enc: enc || undefined };
-    fs.writeFileSync(path.join(dir, '_MIRROR_HEADERS.json'), JSON.stringify(headMap) + '\n');
-
-    // the live DOM is the page: keep it, and drop the analytics beacon that would hang
-    let out = html.replace(/<script[^>]*data-cf-beacon[^>]*><\/script>/gi, '');
-    // SRI hashes cannot match a rewritten file, so the browser refuses to run it.
-    // A <base> tag would make every relative path start somewhere else. Both go.
-    out = out.replace(/\s(?:integrity|nonce)="[^"]*"/gi, '').replace(/<base[^>]*>/gi, '');
-    out = rewrites(out, 'index.html', hosts, map);
-    fs.writeFileSync(path.join(dir, 'index.html'), out);
-
-    const lost = await page.evaluate(() => ({
-      canvas: document.querySelectorAll('canvas').length,
-      video: document.querySelectorAll('video').length,
-      webgl: [...document.querySelectorAll('canvas')].some(c => { try { return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return true; } })
-    })).catch(() => ({}));
-    const meta = {
-      url, slug, mirrored: new Date().toISOString().slice(0, 16).replace('T', ' '),
-      title: await page.title().catch(() => ''),
-      files: written.length, bytes, ...(lost || {})
-    };
-    fs.writeFileSync(path.join(dir, 'MIRROR.json'), JSON.stringify(meta, null, 2) + '\n');
-    return { dir, meta };
-  } finally { await browser.close(); }
 }
 
 // ───────────────────────────────────────────── sync
@@ -640,7 +483,7 @@ async function sync(opts = {}) {
     if (row.score >= 92 && !opts.force) { console.log(`${String(n).padStart(3)} skip ${String(row.score).padStart(3)}  ${w.slug}`); continue; }
     try {
       if (!fs.existsSync(specPath) || opts.force) await capture(w.site, { id: w.slug });
-      if (!fs.existsSync(pageFile) || opts.force) await mirror(w.site, { id: w.slug });
+      if (!fs.existsSync(pageFile) || opts.force) await mirror(w.site, { id: w.slug }, CLONES);
       const r = await score(specPath, pageFile, { shots: path.dirname(pageFile), target: opts.target || 92 });
       row.score = r.score; row.axes = r.axes; row.date = new Date().toISOString().slice(0, 10);
       delete row.error;
@@ -716,15 +559,19 @@ function printScore(o) {
   console.log(`  score ${o.score}/100  target ${o.target}  ${o.pass ? 'PASS' : 'SHORT'}`);
   for (const [k, v] of Object.entries(o.axes)) console.log(`  ${k.padEnd(8)} ${String(v).padStart(3)} ${bar(v)}`);
   console.log(`  height   ref ${o.detail.refHeight}px · build ${o.detail.buildHeight}px`);
-  console.log(`  type     ref ${o.detail.refMax}px ${o.detail.refFamilies.join(', ')}`);
+  console.log(`  type     ref ${o.detail.refMaxNote ? '— (' + o.detail.refMaxNote + ')' : o.detail.refMax + 'px'} ${o.detail.refFamilies.join(', ')}`);
   console.log(`           build ${o.detail.buildMax}px ${o.detail.buildFamilies.join(', ')}`);
+  if (o.detail.refPalette) console.log(`  palette  ref ${o.detail.refPalette.join(' ')}\n           build ${(o.detail.buildPalette || []).join(' ')}`);
   console.log('\n  worst bands (fix these first, top to bottom):');
   for (const f of o.fix) {
-    console.log(`   ${String(f.score).padStart(3)}  ${f.band}  ground ${f.refGround || '?'}  ink ${f.refInk ?? '?'}%  ${f.refColours.join(' ')}`);
+    console.log(`   ${String(f.score).padStart(3)}  ${f.band}  ink overlap ${Math.round((f.dice ?? 0) * 100)}%  ref ink ${f.refInk ?? '?'}% · build ${f.buildInk ?? '?'}%`);
+    console.log(`             ref ground ${f.refGround || '?'}  ${f.refColours.join(' ')}`);
+    if (f.buildGround) console.log(`             build ground ${f.buildGround}  ${f.buildColours.join(' ')}`);
     for (const s of f.refSections) console.log(`        ${s}`);
   }
   console.log(`\n  images  ${o.shots.ref} | ${o.shots.build}`);
-  if (!o.pass) console.log('  Next: change the ground, the band rhythm or the display size toward the rows above, then score again.');
+  if (!o.pass) console.log('  Next: match the ink and where it sits, the ground colour or the band rhythm toward the rows above, then score again.');
+  if (!o.pass) console.log('  Ceiling: pixels are 62% of the score. Without the reference\'s own artwork and fonts a rebuild tops out near 70–80; 92 needs its images, video and typefaces — or a page whose subject is type set live and layout.');
 }
 
 // ───────────────────────────────────────────── main
@@ -741,14 +588,15 @@ function cmdGuide(specArg) {
   const s = JSON.parse(fs.readFileSync(specPath, 'utf8'));
   const pad = (v, n) => String(v ?? '').padEnd(n).slice(0, n);
   console.log(`\nGUIDE — ${s.title || s.slug} · ${s.url}`);
-  console.log(`  page ${s.height}px · display ${s.maxSize}px · body ${s.bodySize}px · ground ${(s.palette[0] || {}).hex}`);
+  const ground = (s.bands && s.bands[0] && s.bands[0].ground) || (s.palette[0] || {}).hex;
+  console.log(`  page ${s.height}px · ${s.displayIsImage ? 'display is an image (no DOM size)' : 'display ' + s.maxSize + 'px'} · body ${s.bodySize}px · ground ${ground}`);
   console.log(`  families ${s.families.slice(0, 4).map(f => f.f).join(', ')}`);
   console.log(`  scale ${s.typeScale.slice(0, 8).map(t => t.size).join(' / ')}`);
   console.log('\n  SECTIONS');
   for (const sec of (s.sections || [])) {
     console.log(`   ${pad(sec.tag, 8)} y${String(sec.y).padStart(6)} h${String(sec.h).padStart(5)}  ${pad(sec.bg || '', 9)} ${pad(sec.maxSize ? sec.maxSize + 'px' : '', 6)} ${pad(sec.font || '', 18)} ${sec.canvas ? 'canvas ' : ''}${sec.video ? 'video ' : ''}${sec.image ? 'media ' : ''}${sec.text.slice(0, 54)}`);
   }
-  console.log('\n  BOXES (first screen, exact pixels at 1440 wide)');
+  console.log('\n  BOXES (measured blocks to y=2400, exact pixels at 1440 wide)');
   for (const b of (s.boxes || [])) {
     const label = `${b.tag}${b.cls ? '.' + b.cls.split(' ')[0] : ''}`;
     console.log(`   ${pad('x' + b.x, 7)} ${pad('y' + b.y, 7)} ${pad(b.w + '×' + b.h, 10)} ${pad(label, 22)} ${pad(b.font + ' ' + b.size + '/' + b.weight, 26)} ${pad(b.colour || '', 8)} ${pad(b.bg || '', 8)} ${b.transform ? 'T ' : '  '}${b.text || b.media || ''}`);
@@ -793,7 +641,7 @@ async function main() {
       for (const w of only.slice(0, limit)) {
         if (fs.existsSync(path.join(CLONES, w.slug, 'index.html')) && !opt('force')) { done++; continue; }
         try {
-          const { meta } = await mirror(w.site, { id: w.slug });
+          const { meta } = await mirror(w.site, { id: w.slug }, CLONES);
           console.log(`${(++done).toString().padStart(3)} ok   ${w.slug.padEnd(28)} ${String(meta.files).padStart(3)} files ${(meta.bytes / 1048576).toFixed(1)}MB ${meta.webgl ? 'webgl' : ''}`);
         } catch (e) { failed++; console.log(`    FAIL ${w.slug.padEnd(28)} ${String(e.message).slice(0, 60)}`); }
       }
@@ -806,7 +654,7 @@ async function main() {
       const w = JSON.parse(fs.readFileSync(DB, 'utf8')).winners.find(x => x.slug === one || x.title.toLowerCase() === String(one).toLowerCase());
       if (w) { url = w.site; id = id || w.slug; }
     }
-    const { dir, meta } = await mirror(url, { id, wait: Number(opt('wait', 9000)) });
+    const { dir, meta } = await mirror(url, { id, wait: Number(opt('wait', 9000)) }, CLONES);
     console.log(`\nmirrored ${meta.url}`);
     console.log(`  ${meta.files} files · ${(meta.bytes / 1048576).toFixed(1)}MB · ${meta.webgl ? 'webgl scene' : ''} ${meta.video ? meta.video + ' video' : ''}`);
     console.log(`  page  ${path.relative(ROOT, path.join(dir, 'index.html'))}`);
