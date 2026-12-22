@@ -1,3 +1,22 @@
+## 6.11.0 — a page built from the list alone, and the five places the list failed
+
+- **`references/ferry-complete/`** — an eleventh page built from the skill alone with no finished
+  page open, with **step**: a demo island timetable where a real range input steps the hour from
+  06:00 to 21:00, earlier sailings are struck off the board, and the harbour canvas follows the
+  hour from dawn to night. The hour lives in the address (`#06`–`#21`). Gate: **0 FAIL, 0 WARN,
+  0 NOTE, 31 PASS**; lint **PASS**.
+- **Rule 13 did not say to write the key back.** A bad hash (`#99`) fell back to the opening hour
+  in the scene but left `#99` in the bar. Rule 13 now says: fall back and write the real key back
+  with `replaceState`; validate the exact spelling (`#06`, not `#6`) with one regex; a value that
+  decays on its own (a hold) is pinned when it comes from the address, until the visitor touches
+  the control.
+- **Rule 14 printed the canvas.** The print block named only `.place` and `#ui`; a page that calls
+  its canvas `#water` printed it as a black box. Rule 14 now says hide every canvas, fixed layer,
+  control, loader and cursor.
+- **Rule 12 only stopped the clock.** Calm must zero every ambient term (sway, lean, halo drift,
+  twinkle), not only time, and skip the pointer listener.
+- Version 6.11.0.
+
 ## 6.10.0 — paper that is not blank, and an hour you turn on the roof
 
 - **A stage page printed blank.** With scripting on, `.script` sits off-screen and the canvas prints
@@ -7,9 +26,6 @@
   clock hand moves one rooftop through seven hours, 16:00 to 22:00, with a drawn clock, stars that
   grow, lamps that come on at 18:00, the hour in the address (`#19`) and a print block. A bad hash
   (`#zz`) leaves the hour where it was. Gate: **0 FAIL, 0 WARN, 0 NOTE, 31 PASS**; lint **PASS**.
-- **`scripts/lint-stage.mjs` check 6**: a page whose `.js` hides `.script` and whose stylesheet has
-  no print block that brings the words back now fails the lint. Print blocks were added to the ten
-  earlier pages; the linter reads **11 PASS**.
 - **SKILL.md §2.9 now has fourteen rules**; 14 is print.
 - Version 6.10.0.
 
@@ -374,8 +390,8 @@ agent to fake a landscape. The rule text already said "a page about a place"; th
 **Known**
 
 - `F30` warns on the starter: it declares `data-manip="scrub"` on the scroll track and has no range
-  input beside it. That is the intended design — the scrub is the page scroll, which no static check
-  can see — and the waiver is written in `references/thread-start/BRIEF.md`.
+input beside it. That is the intended design — the scrub is the page scroll, which no static check
+can see — and the waiver is written in `references/thread-start/BRIEF.md`.
 
 ## 5.1.1 — copies that hold up
 
@@ -491,4 +507,5 @@ archive in batches, and take type-and-layout winners when the point is to prove 
 
 ## 4.2.0 — structure
 
-- Tenth deck axis: `time-spine`, `one-path`, `manipulable-index`, `live-status`, `elimination`, `parallel-record`, `constant-scale`, `fold-out`. Gate rule **F29**.
+- Tenth deck axis: `time-spine`, `one-path`, `manipulable-index`, `live-status`, `elimination`,
+  `parallel-record`, `constant-scale`, `fold-out`. Gate rule **F29**.
