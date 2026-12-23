@@ -4,7 +4,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { serveDir, launchBrowser, scrollThrough, settle } from './lib.mjs';
+import { serveDir, launchBrowser, scrollThrough, settle, scrollStitch } from './lib.mjs';
 import { bandProfile, paletteFromBands } from './parity-bands.mjs';
 
 const within = (p, ms) => Promise.race([Promise.resolve(p).catch(() => {}), new Promise(r => setTimeout(r, ms))]);
@@ -60,7 +60,9 @@ export async function score(specPath, pageFile, opts = {}) {
     await new Promise(r => setTimeout(r, 600));
 
     const full = path.join(shotsOut, `${base}-parity-full.png`);
-    await page.screenshot({ path: full, fullPage: true });
+    // read the build the same way the reference was read: screen by screen, scrolled
+    const stitched = await scrollStitch(page);
+    fs.writeFileSync(full, Buffer.from(stitched.split(',')[1], 'base64'));
     fs.copyFileSync(full, path.join(refDir, 'build-full.png'));
     // read the build's own band profile from the same pixels the comparison uses
     const buildBands = await bandProfile(full);
