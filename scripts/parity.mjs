@@ -15,7 +15,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { serveDir, launchBrowser, scrollThrough, settle } from './lib.mjs';
+import { serveDir, launchBrowser, scrollThrough, settle, scrollStitch } from './lib.mjs';
 import { bandProfile, paletteFromBands } from './parity-bands.mjs';
 import { mirror } from './parity-mirror.mjs';
 import { score, printScore } from './parity-score.mjs';
@@ -76,7 +76,10 @@ async function capture(url, opts = {}) {
     const fold = path.join(dir, 'ref-fold.png');
     const full = path.join(dir, 'ref-full.png');
     await page.screenshot({ path: fold });
-    await page.screenshot({ path: full, fullPage: true });
+    // the whole page as a visitor scrolls it, not one fullPage shot: a pinned page draws its
+    // screen once and leaves the rest blank, and that blank was being scored as the site
+    const stitched = await scrollStitch(page);
+    fs.writeFileSync(full, Buffer.from(stitched.split(',')[1], 'base64'));
 
     const spec = await page.evaluate(() => {
       const vis = el => {
@@ -466,7 +469,7 @@ async function main() {
     if (opt('all')) {
       const db = JSON.parse(fs.readFileSync(DB, 'utf8'));
       const only = opt('from') ? db.winners.slice(Number(opt('from'))) : db.winners;
-      const limit = opt('limit') ? Number(opt('limit')) : only.length;
+      const limit = opt('limit') ? Number(opt('limit')) : db.winners.length;
       let done = 0, failed = 0;
       for (const w of only.slice(0, limit)) {
         if (fs.existsSync(path.join(CLONES, w.slug, 'index.html')) && !opt('force')) { done++; continue; }
