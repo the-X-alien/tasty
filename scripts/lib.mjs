@@ -88,6 +88,44 @@ export async function scrollThrough(page) {
   try { await race(page.evaluate(() => window.scrollTo(0, 0)), 2500); } catch {}
 }
 
+// The page as a visitor sees it: one screenshot per screenful, scrolled and stitched.
+// A fullPage screenshot is not that page. A site with a pinned stage draws its one screen
+// once and leaves the rest blank, and a build with its own sticky frame appears twice, so a
+// fullPage shot scores two different lies against each other. This walks the page the way a
+// person does and keeps every frame once. Returns a PNG data URL, 720px wide.
+export async function scrollStitch(page, opts = {}) {
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const width = opts.width || 720;
+  const shots = [];
+  const m = await page.evaluate(() => ({ vh: innerHeight, total: Math.max(document.scrollingElement ? document.scrollingElement.scrollHeight : 0, document.body ? document.body.scrollHeight : 0) }));
+  const vh = Math.max(320, m.vh || 900);
+  const total = Math.min(m.total || vh, 60000);
+  const stops = [];
+  for (let y = 0; y < total; y += vh) stops.push(y);
+  for (const y of stops) {
+    await page.evaluate(v => window.scrollTo(0, v), y).catch(() => {});
+    await sleep(opts.wait ?? 260);
+    const buf = await page.screenshot({ type: 'jpeg', quality: 82 });
+    shots.push(buf.toString('base64'));
+  }
+  await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {});
+  return page.evaluate(async ({ shots, width }) => {
+    const imgs = [];
+    for (const s of shots) {
+      const img = new Image();
+      await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = 'data:image/jpeg;base64,' + s; });
+      imgs.push(img);
+    }
+    const first = imgs[0];
+    const bandH = Math.round(width * first.height / first.width);
+    const c = document.createElement('canvas');
+    c.width = width; c.height = bandH * imgs.length;
+    const x = c.getContext('2d');
+    imgs.forEach((img, i) => x.drawImage(img, 0, i * bandH, width, bandH));
+    return c.toDataURL('image/png');
+  }, { shots, width });
+}
+
 // Some award sites refuse to render for a software WebGL renderer. Report a normal
 // GPU string so a headless capture sees the site a visitor sees. Geometry is still
 // drawn by SwiftShader; only the name changes.
