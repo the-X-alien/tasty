@@ -27,6 +27,11 @@ node scripts/parity.mjs guide <slug>              # print the blueprint: every b
 node scripts/parity.mjs score <slug> <page.html>  # band-by-band pixel score; PARITY.json + a fix list
 ```
 
+Both sides are shot the same way: `capture` and `score` walk the page one screenful at a time and
+stitch the frames in order at 720px wide (`scrollStitch` in `scripts/lib.mjs`). A single `fullPage`
+screenshot draws a pinned page once and leaves the bands below it blank, which once scored an empty
+page against a full one.
+
 `score` compares the whole page, not one fold: 720px wide, in 400px bands, so a build cannot pass by
 getting the first screen right. Each band blends colour error with **ink overlap** — the Dice
 overlap of the two ink masks, each read against its own band's ground — and the overlap takes up to
@@ -136,8 +141,8 @@ pictures are the same, and clearing 92 there needs the reference's own files.
    its own path, so the page's module imports, fonts, photos and hover states still work. Do not
    rename assets into a flat folder: that is what breaks a copy and makes it look dead.
 8. **Score a copy the way the reference was read.** Same 8s intro wait, same pointer sweep, same
-   scroll, same shot from the top. A copy read at a different moment scores 20 points lower for no
-   reason. WebGL scenes and video need the same GPU flags as the capture.
+   scroll, same shot from the top, same screen-by-screen capture. A copy read at a different moment
+   scores 20 points lower for no reason. WebGL scenes and video need the same GPU flags as the capture.
 9. **Draw the artwork; never grey-box it.** When `guide` prints `ARTWORK TO DRAW`, the reference has
    an image where a rebuild has no photo. Draw an original graphic in code at that box — type,
    shapes, a generated still — so the ink is real. The score counts drawn ink like a photograph, and
