@@ -1,41 +1,47 @@
 # Tasty — quick start
 
 Tasty helps an AI assistant make a web page that looks made by a studio, not by a template.
+From 8.0.0 it works the way a designer does: find a real page, measure it, rebuild it, and
+score how close it got.
 
 ## How to ask for a page
 
 Give the assistant the Tasty folder. Then send one short message with three things:
 
-1. **What the page is for.** Say who it is for and the one thing a visitor should do: call, book, buy or read.
-2. **The facts.** Give real names, prices, hours, photos and the address. If you do not have them yet, say "use clear placeholders". Tasty never makes facts up.
-3. **The look.** Say what you have in mind ("dark and quiet", "like a newspaper", "bold and loud"), or say "you pick".
+1. **What the page is for.** Who it is for, and the one thing a visitor should do: call, book, buy or read.
+2. **The facts.** Real names, prices, hours, photos and the address. If you do not have them, say "use clear placeholders". Tasty never makes facts up.
+3. **The look.** A link to a site you like, or a few words ("dark and quiet", "like a newspaper", "you pick").
 
 For example:
 
-> Use Tasty. Make a one-page site for my bike shop. I want people to call to book a repair. Here are our hours and prices. Dark and calm, lots of space.
+> Use Tasty. Make a one-page site for my bike shop. I want people to call to book a repair. Here are our hours and prices. Here is a site I like: <link>.
 
-You can also paste a link to a site you like. Tasty will study it and tell you in a number how close it got.
+Or, with no link:
+
+> Use Tasty. A page for my cider maker. You pick the look.
 
 ## What you get
 
-- **One finished page**, not a sketch or a list of ideas. It fits a phone and a computer.
-- **A different look each time.** Tasty picks a new mix of layout, colours, type and one special idea for your page.
-- **One thing people remember.** A moving drawing, a big word, a clock, a map, or a thing they drag.
-- **A short note** that says what was built and why, and a plain list of what passed and what needs a look.
+- **One finished page**, not a sketch. It fits a phone and a computer.
+- **A rebuild, when you gave a link.** Tasty measures the real page first — its ground, type sizes, sections and where the pictures sit — then builds to those numbers with new words and its own drawn art.
+- **A score.** When a link was given, the result is measured against that page band by band, with four numbers: pixels, palette, type, rhythm. You also get what capped it.
+- **One thing people remember.** A label that prints itself, a word that turns, a clock, a map.
+- **A short note**: what was built, why, what passed, and what still needs a look.
 - **The words on paper too.** Every word still shows if scripts are off or the page is printed.
 
 ## What Tasty will refuse
 
-- **Made-up facts.** No invented prices, reviews, counts or awards. A missing fact stays a clear placeholder.
-- **Template looks.** Purple gradients, three identical cards, small safe headings and stock phrases are refused.
-- **Copying someone else's site.** It can study a site and rebuild the layout with new words and new art, but not its photos, text, fonts or 3D art. It will not call a rebuild a 1-to-1 copy.
+- **Made-up facts.** No invented prices, reviews, counts or awards. A demo figure is labelled a demo figure.
+- **Template looks.** Purple gradients, three identical cards and safe small headings are refused.
+- **Copying someone's site.** It studies a site and rebuilds the layout with new words and new art — never its photos, text, fonts or 3D. It does not call a rebuild a 1-to-1 copy.
 - **Fake behaviour.** No made-up loading bars, no sound that starts by itself, no control that does nothing, no words hidden from a screen reader or a search engine.
 - **Pages that trap you.** No forced scrolling, no stolen arrow keys, no "scroll down" hint on a page that cannot scroll.
-- **Filler.** No buzzwords, no icons or pictures used to fill space.
 
 ## What Tasty cannot do
 
-Tasty cannot reach the top score without the real site's photos, film, typefaces and motion: a rebuild drawn in code tops out around 80, not 100. If the real site is mostly baked images (a headline that is a picture, photographs or film), the rebuild loses pixel points, and the score says so in plain words. Drawing the same thing in code at the same place can match tone, placement and ink, but it will not match real footage or a real photograph.
+A rebuild is not a copy. The real page's photographs, film, private typefaces and 3D models cannot be reused, so the rebuild draws its own art in code. That art can match tone, placement and ink, but it will not match real footage.
+
+The score says so in plain words. The structure and rhythm axes can reach the high 90s; the pixels axis stops where the artwork stops. The capture walks the page a screen at a time and stitches it, so a pinned or animated page is measured as a visitor sees it, not as one blank screenshot. Read the pixels axis with the page in front of you.
 
 Everything after this part is the guide for the assistant.
 
@@ -43,164 +49,124 @@ Everything after this part is the guide for the assistant.
 
 # Tasty — the guide for the assistant
 
-A design skill for AI agents. It makes new sites look like studio work — and it can rebuild
-a site you point at, measured against the real thing.
+A design skill for AI agents. v8 is built on one loop: **study a real page, rebuild it to
+its measured numbers, score the result, fix the worst band.**
 
-AI sites go wrong in four ways: **slop** (purple gradient, three cards, made-up stats),
+The four failures it fights: **slop** (purple gradient, three cards, made-up stats),
 **bland** (every rule followed, nothing remembered), **samey** (looks like the last one),
-and **loose** (you said "3D animated" and got the average of every 3D demo).
+and **loose** (you said "like that site" and got the average of its category).
 
-Tasty fights all four, and from 5.0.0 it measures the result against the real award winners:
+## The loop
 
-- **Parity mode.** `scripts/awwwards.mjs list` reads the Awwwards Sites of the Day archive as a target
-  list. `scripts/parity.mjs capture --winner <slug>` records the winner's shots, palette, type scale,
-  sections, exact boxes and 400px bands. `guide` prints that blueprint, `score` compares a build to it
-  band by band and prints a fix list. Pixels are 62% of the score, so the ceiling is stated before the
-  build: structure parity ~70–80, asset parity 92+.
-- **The measured start.** A deck build made for a `place` brief scored 19/100 against baseline.agency.
-  A layout rebuilt from the measured blueprint scored 69/100 against quynh.moe, with palette 99 and
-  rhythm 100 — every box right, the illustration a stand-in. That gap is the artwork, and no rule can
-  close it. Parity mode says so instead of pretending.
+```
+node scripts/awwwards.mjs list --pages 3            # the target list
+node scripts/parity.mjs capture --winner <slug>     # measure the real page
+node scripts/parity.mjs guide <slug>                # read its numbers
+#   → write the five numbers into BRIEF.md, board three mechanisms, build
+node scripts/parity.mjs score <slug> index.html     # score it band by band
+node scripts/tasty.mjs check index.html --render    # the gate
+```
 
-### Parity results so far
+Steps 1, 2 and 5 are not optional. A rebuild that was never measured is a guess with a
+confident voice; a rebuild that was never scored is an opinion.
+
+The five numbers to write down before any code: ground and ink, display and body size,
+page height and section offsets, the grid (where the columns and hairlines sit), and the
+artwork boxes.
+
+**Same as the reference:** ground, ink, grid, column widths, section order and offsets,
+type sizes, line lengths, the density of each band, the place of the pictures, the verb
+the page asks of the visitor.
+
+**Yours:** every sentence, every name, every number (or none), the mark, the artwork.
+Never the reference's photographs, film, 3D scenes, private fonts, logo or copy.
+
+## Example in this repo
+
+`references/baseline-rebuild/` is a measured rebuild of **Baseline Studio** (Awwwards Site
+of the Day, 20 Dec 2026): a grey ground split by one hairline, a 47px headline against a low
+action pair, a label that prints itself on canvas, a three-pass spine the visitor scrubs,
+drawn shelf stills, and a closing panel. Demo copy throughout. Open
+`references/index.html` for a one-page index.
+
+### The measured record
+
+Every number comes from `parity.mjs score` on a page whose artwork was drawn in code.
 
 | rebuild | score | what capped it |
 |---|---|---|
-| `parity/quynh-folio` (layout only, earlier scorer) | **69** | the illustration is a stand-in; pixels 54, palette 99, rhythm 100 |
-| `parity/signal-a-studio` | **79** | stand-in faces earn no type credit (type 0); headline drawn as SVG type; height 6201 vs 6288; pixels 77, palette 99, rhythm 99 |
-| `parity/casa-momo` | **82** | headline is an image and the fonts are private (type 0); 8 of 25 bands blank and left out; drawn stills, not the real photographs and film; pixels 82, palette 100, rhythm 100 |
-| `parity/sweet-tape` | **67** | mostly baked images: 0 live characters, 77 images, private Futura PT (type 55 from the 293px display size only, family 0); drawn stills match 4 of 6 artwork boxes; 6 of 16 bands blank; pixels 52, palette 98, rhythm 100 |
+| `references/baseline-rebuild` | **39** | 14,994px against 17,185px: it rebuilds the first screen, the three-pass spine and the client board, not the reference's forty sections of case cards; drawn line art carries less ink than the reference's photographs, so pixels 13, palette 77, type 85, rhythm 87 |
+| `casa-momo` | 82 | headline is an image and the fonts are private (type 0); drawn stills, not photographs |
+| `signal-a-studio` | 79 | stand-in faces earn no type credit (type 0); headline drawn as SVG type |
+| `quynh-folio` (layout only) | 69 | the illustration is a stand-in; pixels 54, palette 99, rhythm 100 |
+| `sweet-tape` | 67 | mostly baked images, private Futura PT; six of sixteen bands blank |
 
-Tasty fights all four:
+## What else is in the skill
 
-- **The one-thread page, finished.** 5.2.0 recorded the pattern behind the best page in the archive —
-  Yogi Suria's *One Thread*, Site of the Day: black ground, one glowing filament drawn live in
-  WebGL, six chapters driven by a single scroll value, 12px meta type, no cards. 6.0.0 ships it
-  complete: `references/thread-complete/` is a working site with a **3D stage built in Blender**
-  (`tools/build-stage.py` → `assets/stage.glb`: a carved slab, a glowing filament tied around it, an
-  orbit; `tools/build-figure.py` → `assets/figure.glb`: a body on a twenty-bone rig, skinned in the
-  shader; both read in-page by a small GLB loader), a **generated sound bed** with a real control, a
-  **work modal** with drawn media, and a **load screen** that counts real events. No library, no
-  build step, 0 FAIL at the gate. `references/thread-start/` is the small version.
-- **A mixed deck.** Every build draws a full card: archetype, world, type pair, colour
-  logic, motion engine, material, grid, signature, constraint, and **structure** — how the
-  page works, not how it looks. ~680 million combinations.
-  A combo already in the log cannot be drawn again, so two builds never look the same.
-- **An uncommon structure, every time.** 4.2.0 adds a tenth axis: each card deals one
-  structural move (`time-spine`, `one-path`, `manipulable-index`, `live-status`,
-  `elimination`, `parallel-record`, `constant-scale`, `fold-out`), each citing a real
-  Awwwards Site of the Day as the bar. Gate rule **F29** fails a page that names a
-  structure but builds none.
-- **The control is the idea.** 4.3.0 gives every structure a verb — scrub, drag,
-  turn, type, hold or step — and gate rule **F30** fails a structure element that is
-  a `details`/`summary` disclosure instead of something the visitor works by hand.
-  Each card prints its `CONTROL` line. The bar: Bruno's Portfolio (you drive) and
-  Cosmos (you drag the field).
-- **The place test.** 4.4.0 adds gate rule **F31** and the brochure test: a page about a
-  place carries a layer that moves by itself — canvas weather, generated sound, a live
-  clock — marked `data-tasty="place"` with a mood per station, and fails if it holds only
-  stills. The bar: Kultiveret (SOTD 27 Apr 2025) and Agrumea Farm (SOTD 5 Nov 2026).
-- **Four modes.** Random draw, clone a reference, work in a studio's system, or turn a loose
-  direction into a rule. Pick one; the skill says which.
-- **A studied library.** `references/awwwards.md` records the twelve mechanisms behind
-  award-winning sites, the jury's own 40/30/20/10 weighting, and what makes a winner look
-  dated. No re-research, no guessing.
-- **Clone mode with a score.** `study` captures a reference (palette, fonts, type scale,
-  sections, media, fold pixels). `match` renders your build and scores it on pixels, palette,
-  type and layout, with a reference / ours / difference strip. Iterate to 92+.
-- **A gate.** 27 static rules and 17 measured ones, including the nine-axis combo check and
-  the fidelity score. Clone mode relaxes the poster rules the reference never followed.
-- **A direction guard.** "3D animated" becomes: one scene, one material, one light, a floor,
-  a 2D fallback — plus the exact slop list to refuse.
+- **The Floor.** Seventeen never-waivable rules: tokens only, transform and opacity only,
+  focus rings, reduced motion, honest numbers, the hero in the fold, at most one shadow.
+- **The Bold Floor.** Ten judged moves, from scale and signature to control and parity.
+- **Three tiers.** `FAIL` is fixed, `WARN` is fixed or waived in one line, `NOTE` is advice.
+- **The critique.** Five scores out of five — first screen, memory, fit, craft, truth — and
+  you fix the lowest one only.
+- **The deck.** For work with no reference: a card of archetype, world, type pair, colour
+  logic, motion, material, grid, signature, constraint and structure, so two builds never
+  collide. `node scripts/tasty.mjs deal --subject "…"`.
+- **Directions and studios.** Loose words turned into rules; fourteen studio systems.
+- **The gate.** 31 static rules and 17 rendered ones, including the structure, control and
+  place tests.
 
 ## Install
 
 ```bash
 git clone https://github.com/the-X-alien/tasty.git ~/.claude/skills/tasty
-cd ~/.claude/skills/tasty && npm install   # puppeteer, for the rendered check
+cd ~/.claude/skills/tasty && npm install   # puppeteer, for the measured checks
 ```
 
 ## Use
 
 ```bash
-# a new site, random draw
-node scripts/tasty.mjs deal --subject "a cider maker in Somerset"
-
-# recreate a reference, measured
-node scripts/tasty.mjs study https://example.com --wait 12000
-node scripts/tasty.mjs match references/specs/example-com/spec.json index.html
-
-# in a studio's system
-node scripts/tasty.mjs deal --studio ndstudio
-node scripts/tasty.mjs deal --studio activetheory
-
-# a loose direction
-node scripts/tasty.mjs direction "3d animated"
-node scripts/tasty.mjs deal --direction "3d animated"
-
-# parity: measure against a real winner
+# the loop
 node scripts/awwwards.mjs list --pages 3
-node scripts/parity.mjs sync --limit 10            # every winner: capture, copy, score
-node scripts/parity.mjs mirror quynh-folio         # the real page, kept locally with its files
-node scripts/parity.mjs capture --winner quynh-folio
-node scripts/parity.mjs guide quynh-folio
-node scripts/parity.mjs score quynh-folio index.html --target 92
+node scripts/parity.mjs capture --winner baseline-studio
+node scripts/parity.mjs guide baseline-studio
+node scripts/parity.mjs score references/winners/baseline-studio/spec.json index.html --target 92
+
+# any page the user points at
+node scripts/parity.mjs capture https://example.com --id example
 
 # the gate and the rest
 node scripts/tasty.mjs check index.html --render --log tasty-log.json
 node scripts/tasty.mjs copy  index.html
 node scripts/tasty.mjs shot  index.html --out shots
-node scripts/tasty.mjs worlds
+node scripts/lint-stage.mjs <page-folder>
+
+# no reference: a card
+node scripts/tasty.mjs deal --subject "a cider maker in Somerset"
+node scripts/tasty.mjs deal --studio ndstudio
+node scripts/tasty.mjs direction "3d animated"
 ```
 
-Then read [SKILL.md](SKILL.md): pre-flight, board, deal, brief, signature first, hero as a
-poster, build, gate. Clone and studio work add `references/clone.md`, `references/studios.md`
-and `references/directions.md`.
-
-## What the deck holds
-
-- 16 archetypes (composition engines) — split poster, edge bleed, monolith, sticky index,
-  horizontal act, vertical film, catalogue, chapter book, map room, stacked words, framed
-  window, folded sheet, floating object, full-bleed tunnel, ticker stage, gallery wall.
-- 12 worlds — National Design Studio, riso, folio, datasheet, night reel, folk, loud pop,
-  cut & tape, rational grid, atelier, chrome foyer, colossal type.
-- 14 type pairs — open fonts only, with behaviour notes.
-- 12 colour logics, 14 motion engines, 8 materials, 6 grids, 22 signatures, 16 constraints.
-- 14 studio systems, 12 direction rules.
-
-## What the gate checks
-
-Static: token-only colour, no `transition: all`, transform/opacity only, overflow-x clip,
-focus rings, reduced motion, no purple gradient, no emoji, capped container, the stamp, the
-signature marker, word count, no lone italic word, no tracked uppercase labels, colour-token
-count, alt text, heading outline, `lang`/viewport, link labels, control names, dead links,
-form labels, image sizes, heading depth, the template cluster, and the nine-axis combo.
-
-Measured: display ratio, overflow at 320/390/768/1024/1440/1920, headline and action in the
-fold, signature in the fold, a big visual, shadow count, page title, fonts loaded, headline
-painted, reading measure, phone tap size, type ladder, text contrast, tab order, the on-screen
-cluster, variety against the log, and — when `CLONE.json` exists — fidelity to the reference.
+Then read [SKILL.md](SKILL.md): the loop, the floor, the bold floor, the gate, the
+critique, and the file list.
 
 ## Files
 
-- `SKILL.md` — the skill: four modes, flow, floor, bold floor, gate, clone loop, notes, troubleshooting.
-- `scripts/tasty.mjs` — deal, study, match, direction, check, copy, shot, log, worlds.
-- `scripts/awwwards.mjs` — the award archive as a target list.
-- `scripts/parity.mjs` — capture, guide, score, mirror, sync: the measurement and copy loop.
-- `CHANGELOG.md` — what changed and why.
-- `scripts/deck.mjs` — the deck: archetypes, type pairs, colour logics, motions, materials, grids, directions, studios.
-- `scripts/ref.mjs` — reference capture and the fidelity scorer.
-- `references/awwwards.md` — the study of award winners.
-- `references/studios.md` — fourteen studio systems.
-- `references/clone.md` — the clone procedure and score reading.
-- `references/directions.md` — loose words to rules; the 3D playbook.
-- `references/craft.md`, `worlds.md`, `moves.md`, `industries.md`, `library.md` — craft, catalog, steering moves, industry anti-patterns, reference board.
-- `references/thread.md` — the measured one-thread system and the build recipe.
-- `references/thread-complete/` — a finished one-thread site: Blender-built 3D stage, sound, work modal, loader.
-- `tools/build-stage.py`, `tools/build-figure.py` — the Blender recipes for the stones and the rigged
-  body; `scripts/glb-info.mjs` reads a GLB.
-- `references/thread-start/` — the small one-thread page (no stage, no sound, no modal).
-- `references/specs/` — saved reference captures, so no agent researches twice.
+- `SKILL.md` — the skill: the loop, the five numbers, the floor, the gate, the critique.
+- `scripts/parity.mjs` — capture, guide, score, mirror, sync.
+- `scripts/parity-score.mjs`, `scripts/parity-bands.mjs` — the band-by-band scorer.
+- `scripts/ref.mjs` — a lighter capture and four-axis fidelity score (`study`, `match`).
+- `scripts/gate.mjs` — the static and rendered rules.
+- `scripts/tasty.mjs` — deal, check, shot, copy, log, worlds.
+- `scripts/deck.mjs` — the deck data.
+- `scripts/awwwards.mjs` — the Sites of the Day archive reader.
+- `scripts/lint-stage.mjs` — canvas-page lint.
+- `scripts/lib.mjs` — local server, browser launch, scroll pass, screen-by-screen capture.
+- `references/baseline-rebuild/` — the v8 example and its `BRIEF.md`.
+- `references/winners/` — captured references (spec and shots). Study only, never shipped.
+- `references/awwwards.md`, `awwwards.json` — the archive and the twelve mechanisms.
+- `references/parity.md`, `clone.md` — parity in full; the older clone loop.
+- `references/craft.md`, `worlds.md`, `moves.md`, `directions.md`, `industries.md`, `library.md`, `studios.md`, `checks.md`, `thread.md`, `stage-guide.md`, `active-theory.md` — the craft notes, deck catalog, steering moves, direction rules, industry anti-patterns, reference board, studio systems, gate lists and the one-thread and room-stage patterns.
 
 ## Credit
 
@@ -210,10 +176,8 @@ board and copy lint follow [Taste Skill](https://github.com/Leonxlnx/taste-skill
 accessibility rules follow [Vercel's web-design-guidelines](https://github.com/vercel-labs/agent-skills).
 The industry catalog follows [UI UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill).
 Craft rules follow Anthropic's frontend-design skill, [Refactoring UI](https://www.refactoringui.com/)
-and [Practical Typography](https://practicaltypography.com/). The aesthetic ambition comes
-from studio work, including the US National Design Studio ([ndstudio.gov](https://ndstudio.gov))
-and the Awwwards-winning studios recorded in `references/awwwards.md` and
-`references/studios.md`. Ideas are paraphrased, not copied; check each project's licence
-before redistributing its text.
+and [Practical Typography](https://practicaltypography.com/). The target list and the
+measurement loop come from Awwwards Sites of the Day, which are studied and measured, never
+published. Ideas are paraphrased, not copied.
 
 MIT.
