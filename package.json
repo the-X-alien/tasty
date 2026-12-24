@@ -1,15 +1,18 @@
 {
   "name": "tasty",
-  "version": "8.0.0",
+  "version": "9.0.0",
   "private": true,
   "type": "module",
-  "description": "Tasty — a design skill for award-level sites. v8 studies a real Site of the Day with numbers, rebuilds that frame with new words and drawn art, scores the rebuild band by band, and holds it to a gate.",
+  "description": "Tasty — a design skill for award-level sites. v9 carries a corpus of 6,295 Awwwards Sites of the Day turned into measured rules, a measured rebuild loop for strong models, and a numbered protocol with a finished starter and a slop linter so small models can build pages that do not look generated.",
   "license": "MIT",
   "scripts": {
     "deal": "node scripts/tasty.mjs deal",
     "check": "node scripts/tasty.mjs check",
     "awwwards": "node scripts/awwwards.mjs list",
-    "parity": "node scripts/parity.mjs"
+    "parity": "node scripts/parity.mjs",
+    "lint": "node scripts/slop-lint.mjs",
+    "atlas": "node scripts/atlas.mjs",
+    "harvest": "node scripts/harvest-winners.mjs"
   },
   "engines": {
     "node": ">=18"
