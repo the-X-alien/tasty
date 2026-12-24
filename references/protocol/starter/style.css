@@ -1,0 +1,260 @@
+/* Tasty starter stylesheet.
+   EDIT 8: the four token colours. EDIT 9: the two font families.
+   Everything else is the floor: sizes, rhythm, focus, reduced motion. */
+
+/* Self-host two woff2 files in fonts/ (see fonts/README.md), then uncomment:
+@font-face { font-family: "Display"; src: url("fonts/display.woff2") format("woff2");
+  font-display: swap; font-weight: 400 700; }
+@font-face { font-family: "Mono"; src: url("fonts/mono.woff2") format("woff2");
+  font-display: swap; }
+*/
+
+:root {
+  /* EDIT 8 — ground, ink, surface, accent */
+  --ground: #14110f;
+  --ink: #f2ece4;
+  --surface: #1e1a17;
+  --accent: #e8562a;
+
+  /* EDIT 9 — families. Name a real face, never just system-ui.
+     Uncomment the @font-face block above when the woff2 files are in fonts/. */
+  --display: "Instrument Sans", "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", monospace;
+
+  --step-0: 1rem;
+  --step-1: 1.25rem;
+  --step-2: 1.75rem;
+  --step-3: 2.75rem;
+  --step-4: clamp(3rem, 7vw, 7rem);
+  --step-5: clamp(3.5rem, 11vw, 12rem);
+
+  --pad: clamp(20px, 4vw, 56px);
+  --section: clamp(80px, 14vh, 180px);
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: var(--step-0);
+  line-height: 1.5;
+  font-synthesis: none;
+  overflow-x: clip;
+}
+
+h1, h2, p, dl, ol, figure { margin: 0; }
+a { color: inherit; }
+img { display: block; max-width: 100%; height: auto; }
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+.skip {
+  position: fixed; top: 8px; left: 8px; z-index: 40;
+  transform: translateY(-200%);
+  background: var(--ink); color: var(--ground);
+  padding: 12px 16px; text-decoration: none;
+}
+.skip:focus { transform: none; }
+
+.label {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: color-mix(in oklab, var(--ink) 62%, var(--ground));
+}
+
+/* --- index (sticky) */
+.index {
+  position: fixed;
+  inset: 20px var(--pad) auto;
+  z-index: 30;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 24px;
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  mix-blend-mode: difference;
+}
+.index .mark { text-decoration: none; }
+.index nav { display: flex; gap: 18px; }
+.index nav a { text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; }
+.index nav a:hover { color: var(--accent); }
+.rule { position: fixed; left: 0; right: 0; bottom: 0; height: 2px; background: color-mix(in oklab, var(--ink) 14%, transparent); }
+.rule i { display: block; height: 100%; width: 0; background: var(--accent); }
+
+/* --- hero */
+.hero {
+  position: relative;
+  min-height: 100svh;
+  padding: 0 var(--pad) var(--section);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  align-content: stretch;
+  gap: 24px 0;
+}
+.hero .label { grid-row: 1; padding-top: 22vh; }
+.hero h1 {
+  grid-row: 2;
+  align-self: end;
+  font-size: var(--step-5);
+  line-height: 0.86;
+  letter-spacing: -0.045em;
+  font-weight: 500;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+.hero .hero-foot {
+  grid-row: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px 28px;
+}
+.hero .fact { font-size: var(--step-1); max-width: 30ch; }
+.hero .go {
+  font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em;
+  text-decoration: none; border-bottom: 1px solid var(--accent);
+  min-height: 44px; display: inline-flex; align-items: center;
+}
+.hero .go:hover { color: var(--accent); }
+.hero .scroll {
+  position: absolute; right: var(--pad); bottom: 28px;
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.14em;
+  writing-mode: vertical-rl;
+}
+
+/* --- section frame */
+section { padding: 0 var(--pad); }
+section + section { padding-top: var(--section); }
+section > .label { margin-bottom: 32px; }
+
+/* --- about */
+.about .statement {
+  font-size: var(--step-3);
+  line-height: 1.14;
+  letter-spacing: -0.02em;
+  max-width: 24ch;
+  text-wrap: pretty;
+}
+.facts {
+  margin-top: 64px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 1px;
+  background: color-mix(in oklab, var(--ink) 14%, transparent);
+}
+.facts > div { background: var(--ground); padding: 22px 0; }
+.facts dt { font-family: var(--mono); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.66; }
+.facts dd { margin: 6px 0 0; font-size: var(--step-2); }
+
+/* --- index list */
+.nights { position: relative; }
+.index-list { list-style: none; padding: 0; border-top: 1px solid color-mix(in oklab, var(--ink) 18%, transparent); }
+.index-list li { border-bottom: 1px solid color-mix(in oklab, var(--ink) 18%, transparent); }
+.index-list a {
+  display: grid;
+  grid-template-columns: 64px 1fr auto;
+  align-items: baseline;
+  gap: 16px;
+  padding: 22px 0;
+  text-decoration: none;
+  transition: transform 160ms var(--ease), color 160ms linear;
+}
+.index-list .num { font-family: var(--mono); font-size: 12px; opacity: 0.6; }
+.index-list .name { font-size: clamp(1.6rem, 4vw, 3.4rem); letter-spacing: -0.03em; }
+.index-list .meta { font-family: var(--mono); font-size: 12px; opacity: 0.7; }
+.index-list a:hover { transform: translateX(8px); color: var(--accent); }
+.preview {
+  position: fixed; top: 0; left: 0; width: 320px; pointer-events: none;
+  opacity: 0; transform: translate3d(-50%, -50%, 0) scale(0.96);
+  transition: opacity 160ms linear, transform 220ms var(--ease);
+  z-index: 20;
+}
+.preview.on { opacity: 1; transform: translate3d(-50%, -50%, 0) scale(1); }
+
+/* --- plate */
+.canvas-wrap {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  height: clamp(320px, 60vh, 760px);
+  background: var(--surface);
+  overflow: clip;
+}
+.canvas-wrap canvas, .canvas-wrap .fallback { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.canvas-wrap.ready .fallback { opacity: 0; }
+.canvas-wrap .fallback { transition: opacity 400ms linear; }
+.caption {
+  position: absolute; left: 20px; bottom: 20px;
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
+  background: var(--ground); padding: 8px 10px;
+}
+
+/* --- visit */
+.visit { justify-items: start; display: grid; }
+.visit .ask { font-size: var(--step-3); letter-spacing: -0.02em; max-width: 22ch; text-wrap: balance; }
+.action {
+  width: fit-content;
+  display: inline-block;
+  margin-top: 28px;
+  font-size: var(--step-2);
+  text-decoration: none;
+  border-bottom: 2px solid var(--accent);
+  padding-bottom: 4px;
+  min-height: 44px;
+}
+.action:hover { color: var(--accent); }
+
+/* --- footer */
+.colophon {
+  display: flex; flex-wrap: wrap; gap: 12px 32px; justify-content: space-between;
+  padding: var(--section) var(--pad) 32px;
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em;
+  opacity: 0.66;
+}
+
+/* --- entrance, once, small.
+   Hidden only when JavaScript is on, and never for long: a stitched capture, a print
+   or a stalled observer must still see the content. */
+.js [data-rise] {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 700ms var(--ease), transform 700ms var(--ease);
+  animation: rise-fallback 1ms linear 3s forwards;
+}
+.js [data-rise].in { opacity: 1; transform: none; }
+@keyframes rise-fallback { to { opacity: 1; transform: none; } }
+@media print {
+  .js [data-rise] { opacity: 1 !important; transform: none !important; animation: none !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  [data-rise] { opacity: 1; transform: none; }
+  .preview { display: none; }
+}
+
+@media (max-width: 720px) {
+  .canvas-wrap { aspect-ratio: auto; height: clamp(260px, 48vh, 460px); }
+  .index { inset: 16px var(--pad) auto; }
+  .index nav { gap: 12px; }
+  .preview { display: none; }
+  .hero .scroll { display: none; }
+  .index-list a { grid-template-columns: 44px 1fr; }
+  .index-list .meta { grid-column: 2; opacity: 0.5; }
+}
