@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 810" width="1440" height="810" role="img">
+  <rect width="1440" height="810" fill="#14110f"/>
+  <g fill="#f2ece4">
+    <circle cx="118" cy="96" r="1.4" opacity=".7"/><circle cx="246" cy="182" r="1" opacity=".45"/>
+    <circle cx="392" cy="74" r="1.8" opacity=".8"/><circle cx="512" cy="238" r="1.1" opacity=".5"/>
+    <circle cx="638" cy="120" r="1.3" opacity=".65"/><circle cx="744" cy="296" r="1" opacity=".4"/>
+    <circle cx="862" cy="88" r="1.6" opacity=".75"/><circle cx="944" cy="214" r="1.2" opacity=".55"/>
+    <circle cx="1082" cy="140" r="1.5" opacity=".7"/><circle cx="1216" cy="60" r="1" opacity=".45"/>
+    <circle cx="1332" cy="188" r="1.7" opacity=".8"/><circle cx="180" cy="352" r="1.2" opacity=".5"/>
+    <circle cx="318" cy="420" r="1" opacity=".4"/><circle cx="452" cy="330" r="1.5" opacity=".65"/>
+    <circle cx="588" cy="468" r="1.1" opacity=".45"/><circle cx="700" cy="392" r="1.3" opacity=".6"/>
+    <circle cx="836" cy="452" r="1" opacity=".4"/><circle cx="982" cy="364" r="1.6" opacity=".7"/>
+    <circle cx="1124" cy="440" r="1.2" opacity=".5"/><circle cx="1264" cy="330" r="1.4" opacity=".6"/>
+    <circle cx="1370" cy="420" r="1" opacity=".4"/><circle cx="96" cy="486" r="1.3" opacity=".55"/>
+    <circle cx="240" cy="540" r="1" opacity=".35"/><circle cx="380" cy="596" r="1.6" opacity=".7"/>
+    <circle cx="524" cy="520" r="1.1" opacity=".45"/><circle cx="666" cy="608" r="1.4" opacity=".6"/>
+    <circle cx="806" cy="540" r="1" opacity=".4"/><circle cx="950" cy="620" r="1.5" opacity=".65"/>
+    <circle cx="1096" cy="552" r="1.2" opacity=".5"/><circle cx="1240" cy="628" r="1" opacity=".4"/>
+    <circle cx="1362" cy="560" r="1.3" opacity=".55"/>
+  </g>
+  <path d="M0 690 L180 620 L360 664 L540 596 L720 648 L900 588 L1080 640 L1260 580 L1440 636 L1440 810 L0 810 Z" fill="#1e1a17"/>
+  <path d="M0 690 L180 620 L360 664 L540 596 L720 648 L900 588 L1080 640 L1260 580 L1440 636" fill="none" stroke="#e8562a" stroke-width="2" opacity=".55"/>
+  <rect x="1062" y="512" width="8" height="84" fill="#f2ece4" opacity=".85"/>
+  <circle cx="1066" cy="502" r="26" fill="none" stroke="#f2ece4" stroke-width="2" opacity=".7"/>
+</svg>

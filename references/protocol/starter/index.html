@@ -1,0 +1,90 @@
+<!doctype html>
+<!--
+  Tasty starter — a finished skeleton, not a blank page.
+  Read references/protocol.md first. Then make the 9 edits listed there.
+  Every piece marked EDIT is yours to replace. Everything else is the floor.
+-->
+<html lang="en">
+<head>
+<!-- tasty: world=monument family=monumental signature=live-sky display=instrument-sans ground=dark ink=light structure=one-thread -->
+<script>document.documentElement.classList.add('js')</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><!-- EDIT 1 -->Ridge Line Observatory</title>
+<meta name="description" content="<!-- EDIT 1 -->A public observatory on the ridge, open four nights a week.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="index">
+  <a class="mark" href="#main"><!-- EDIT 2 -->Ridge Line</a>
+  <nav aria-label="Sections">
+    <a href="#about">About</a>
+    <a href="#nights">Nights</a>
+    <a href="#visit">Visit</a>
+  </nav>
+  <span class="rule" aria-hidden="true"><i id="progress"></i></span>
+</header>
+
+<main id="main">
+
+  <section class="hero" aria-labelledby="h">
+    <p class="label"><!-- EDIT 3 -->44.2° N · 2,140 m</p>
+    <h1 id="h"><!-- EDIT 3 -->Fourteen<br>rooms,<br>no roof.</h1>
+    <div class="hero-foot">
+      <p class="fact"><!-- EDIT 3 -->Open Thu to Sun, from dusk.</p>
+      <a class="go" href="#visit"><!-- EDIT 3 -->Tonight's hours</a>
+    </div>
+    <span class="scroll" aria-hidden="true">Scroll</span>
+  </section>
+
+  <section class="about" id="about" aria-labelledby="a">
+    <h2 id="a" class="label">About</h2>
+    <p class="statement"><!-- EDIT 4 -->The building is 1962 concrete and a 9-metre
+      dome that still turns by hand. Four people keep it running.</p>
+    <dl class="facts">
+      <div><dt>Built</dt><dd>1962</dd></div>
+      <div><dt>Dome</dt><dd>9 m</dd></div>
+      <div><dt>Nights a week</dt><dd>4</dd></div>
+    </dl>
+  </section>
+
+  <section class="nights" id="nights" aria-labelledby="n">
+    <h2 id="n" class="label">Nights</h2>
+    <ol class="index-list">
+      <li><a href="#visit"><span class="num">01</span><span class="name">Deep sky</span><span class="meta">Thu</span></a></li>
+      <li><a href="#visit"><span class="num">02</span><span class="name">The moon</span><span class="meta">Fri</span></a></li>
+      <li><a href="#visit"><span class="num">03</span><span class="name">Old glass</span><span class="meta">Sat</span></a></li>
+      <li><a href="#visit"><span class="num">04</span><span class="name">Winter sky</span><span class="meta">Sun</span></a></li>
+    </ol>
+    <div class="preview" aria-hidden="true"><img alt="" width="480" height="320" src="plate.svg"></div>
+  </section>
+
+  <section class="plate" id="plate" aria-labelledby="p" data-tasty="signature">
+    <h2 id="p" class="label">Plate</h2>
+    <figure>
+      <div class="canvas-wrap">
+        <canvas id="stage" aria-hidden="true"></canvas>
+        <img class="fallback" src="plate.svg" alt="A slow field of stars over the ridge." width="1440" height="810">
+        <p class="caption"><!-- EDIT 5 -->The sky tonight, drawn live.</p>
+      </div>
+    </figure>
+  </section>
+
+  <section class="visit" id="visit" aria-labelledby="v">
+    <h2 id="v" class="label">Visit</h2>
+    <p class="ask"><!-- EDIT 6 -->Write to us. We answer on Thursdays.</p>
+    <a class="action" href="mailto:<!-- EDIT 6 -->hello@ridgeline.example">hello@ridgeline.example</a>
+  </section>
+
+</main>
+
+<footer class="colophon">
+  <p><!-- EDIT 7 -->Ridge Line Observatory · 44.2° N 2,140 m</p>
+  <p>Set in <span class="mono"><!-- EDIT 7 -->Instrument Sans</span> and <span class="mono">JetBrains Mono</span>. Built in one HTML file.</p>
+</footer>
+
+<script src="page.js" defer></script>
+</body>
+</html>
